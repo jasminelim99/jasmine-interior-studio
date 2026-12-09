@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Jasmine Interior Studio — Website Style Previews</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:#F5F4F1;color:#1C1C1C;font:16px/1.6 -apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1100px;margin:0 auto;padding:48px 24px 64px}
+h1{margin:0 0 8px;font-size:clamp(28px,4.5vw,40px);line-height:1.15}
+.lead{margin:0 0 36px;color:#55524D;max-width:640px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:640px){.grid{grid-template-columns:1fr}}
+.card{display:flex;flex-direction:column;gap:16px;padding:24px;border-radius:18px;background:#fff;color:inherit;text-decoration:none;border:1px solid #E4E1DB;min-height:44px}
+.card:hover,.card:focus-visible{border-color:#1C1C1C}
+.sw{display:flex;height:72px;border-radius:12px;overflow:hidden;border:1px solid #E4E1DB}
+.sw span{flex:1}
+.card h2{margin:0;font-size:22px;line-height:1.25}
+.card p{margin:0;color:#55524D;font-size:15px}
+.open{align-self:flex-start;margin-top:auto;padding:12px 18px;border-radius:10px;background:#1C1C1C;color:#fff;font-weight:600;font-size:15px}
+.note{margin-top:36px;font-size:14px;color:#55524D}
+</style>
+</head>
+<body>
+<main>
+<h1>Jasmine Interior Studio · Website Style Previews</h1>
+<p class="lead">Four homepage concepts to choose from. Tap a style to open its full preview. These are design previews only and do not change the website.</p>
+<div class="grid">
+<a class="card" href="warm-modern-luxury.html">
+<div class="sw" aria-hidden="true"><span style="background:#F7F1E8"></span><span style="background:#E6D8C3"></span><span style="background:#C8A47C"></span><span style="background:#8A6A4A"></span><span style="background:#3B2F26"></span></div>
+<h2>A · Warm Modern Luxury</h2>
+<p>Cream, beige and light oak. Warm, refined and quietly high-end.</p>
+<span class="open">Open preview →</span>
+</a>
+<a class="card" href="japandi-minimalist.html">
+<div class="sw" aria-hidden="true"><span style="background:#F1EDE6"></span><span style="background:#CBB696"></span><span style="background:#8E9585"></span><span style="background:#6B5039"></span><span style="background:#2E2B28"></span></div>
+<h2>B · Japandi Minimalist</h2>
+<p>Japanese simplicity, natural wood and clean lines. Calm and restful.</p>
+<span class="open">Open preview →</span>
+</a>
+<a class="card" href="contemporary-luxury.html">
+<div class="sw" aria-hidden="true"><span style="background:#141414"></span><span style="background:#ECEAE6"></span><span style="background:#8C877F"></span><span style="background:#C9AE78"></span></div>
+<h2>C · Contemporary Luxury</h2>
+<p>Marble, stone and strong contrast. A professional design-firm presence.</p>
+<span class="open">Open preview →</span>
+</a>
+<a class="card" href="scandinavian-bright.html">
+<div class="sw" aria-hidden="true"><span style="background:#FFFFFF"></span><span style="background:#EAD9BC"></span><span style="background:#9DB59A"></span><span style="background:#6E8FA6"></span><span style="background:#1F2A30"></span></div>
+<h2>D · Scandinavian Bright</h2>
+<p>Bright whites and pale wood. Fresh, natural and youthful.</p>
+<span class="open">Open preview →</span>
+</a>
+</div>
+<p class="note">Room scenes are drawn illustrations of each palette; the “Project photo” tiles are placeholders for your own project photos.</p>
+</main>
+</body>
+</html>
