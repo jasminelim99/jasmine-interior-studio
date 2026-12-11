@@ -131,14 +131,14 @@ p { margin: 0; }
 .hero-ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 44px; }
 
 /* ---------- Category cards ---------- */
-.cat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(14px, 1.6vw, 24px); }
+.cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(18px, 3vw, 44px); max-width: 1080px; margin: 0 auto; }
 .cat-card { display: block; }
 .cat-card .img {
-  aspect-ratio: 3 / 4; overflow: hidden; background: var(--champagne); border-radius: 200px 200px 0 0;
+  aspect-ratio: 4 / 5; overflow: hidden; background: var(--champagne); border-radius: 400px 400px 0 0;
 }
 .cat-card img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.1s var(--ease); }
 .cat-card:hover img { transform: scale(1.04); }
-.cat-card h3 { font-size: 23px; text-align: center; margin-top: 18px; }
+.cat-card h3 { font-size: clamp(20px, 2vw, 26px); text-align: center; margin-top: 20px; }
 
 /* ---------- Featured treatments ---------- */
 .feature-section { background: var(--ivory-soft); }
@@ -348,12 +348,6 @@ p { margin: 0; }
   .hero-ctas { justify-content: center; margin-top: 32px; }
   .hero-ctas .btn { flex: 1 1 200px; }
 
-  .cat-grid {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 44%; overflow-x: auto; scroll-snap-type: x mandatory;
-    margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter) 8px; scrollbar-width: none;
-  }
-  .cat-grid::-webkit-scrollbar { display: none; }
-  .cat-card { scroll-snap-align: start; }
   .feature-grid, .t-grid { grid-template-columns: 1fr 1fr; }
   .feature-grid .feature-card:nth-child(3) { display: none; }
   .story { grid-template-columns: 1fr; }
@@ -363,7 +357,12 @@ p { margin: 0; }
   .values { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-  .cat-grid { grid-auto-columns: 62%; }
+  .cat-grid {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 68%; overflow-x: auto; scroll-snap-type: x mandatory;
+    margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter) 8px; scrollbar-width: none;
+  }
+  .cat-grid::-webkit-scrollbar { display: none; }
+  .cat-card { scroll-snap-align: center; }
   .feature-grid, .t-grid { grid-template-columns: 1fr; }
   .feature-grid .feature-card:nth-child(3) { display: block; }
   .feature-card .img { aspect-ratio: 4 / 3; }

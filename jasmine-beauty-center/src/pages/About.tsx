@@ -11,7 +11,7 @@ export function About() {
       </header>
       <div className="about-hero"><img src="/images/about-spa.jpg" alt="Inside Jasmine Beauty Center" /></div>
       <div className="prose">
-        <p>Jasmine Beauty Center in Miri, Sarawak is a calm, private space for facial, acne, skin and lash care. We believe beautiful skin comes from gentle, consistent care rather than quick fixes.</p>
+        <p>Jasmine Beauty Center in Miri, Sarawak is a calm, private space for facial, acne and skin rejuvenation treatments. We believe beautiful skin comes from gentle, consistent care rather than quick fixes.</p>
         <p>Every visit begins with a short consultation, so each treatment is tailored to your skin and how you want to feel.</p>
       </div>
       <div className="values">

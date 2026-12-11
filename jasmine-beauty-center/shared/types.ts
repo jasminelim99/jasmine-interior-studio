@@ -6,7 +6,7 @@ export const MAX_QTY_PER_LINE = 20;
 
 // ---------- Catalogue ----------
 
-export type TreatmentCategorySlug = 'facial' | 'acne' | 'skin' | 'hair-removal' | 'lash';
+export type TreatmentCategorySlug = 'facial' | 'acne' | 'skin';
 
 export interface TreatmentCategory {
   slug: TreatmentCategorySlug;
@@ -14,13 +14,11 @@ export interface TreatmentCategory {
   image: string;
 }
 
-/** The five main treatment categories shown on the homepage. */
+/** The three treatment categories offered (facial and skincare focus). */
 export const TREATMENT_CATEGORIES: TreatmentCategory[] = [
-  { slug: 'facial', name: 'Facial', image: '/images/cat-facial.jpg' },
+  { slug: 'facial', name: 'Facial Treatment', image: '/images/cat-facial.jpg' },
   { slug: 'acne', name: 'Acne Treatment', image: '/images/cat-acne.jpg' },
   { slug: 'skin', name: 'Skin Rejuvenation', image: '/images/cat-skin.jpg' },
-  { slug: 'hair-removal', name: 'Hair Removal', image: '/images/cat-hair.jpg' },
-  { slug: 'lash', name: 'Lash', image: '/images/cat-lash.jpg' },
 ];
 
 export type ProductCategorySlug = 'cleanse' | 'treat' | 'moisturise' | 'body-tools';

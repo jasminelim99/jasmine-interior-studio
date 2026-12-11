@@ -33,13 +33,13 @@ export function seedDemoActivity(db: DB) {
   db.transaction(() => {
     book(0, 'hydration-facial', -12, '11:00', 'completed');
     book(1, 'blue-led-acne-care', -5, '15:00', 'completed');
-    book(2, 'underarm-hair-removal', -2, '14:00', 'cancelled');
+    book(2, 'calming-and-soothing-facial', -2, '14:00', 'cancelled');
     book(0, 'skin-booster', 1, '11:00', 'confirmed');
-    book(3, 'yy-mermaid-lash', 1, '15:00', 'confirmed', 'First time getting lash extensions.');
+    book(3, 'collagen-rejuvenation', 1, '15:00', 'confirmed', 'First time trying a rejuvenation treatment.');
     book(4, 'acne-extraction-treatment', 2, '10:30', 'pending', 'Sensitive skin, please use gentle products.');
     book(5, 'basic-facial', 2, '16:00', 'pending');
     book(1, 'post-acne-marks-treatment', 3, '13:00', 'pending');
-    book(2, 'legs-hair-removal', 4, '12:00', 'confirmed');
+    book(2, 'back-acne-treatment', 4, '12:00', 'confirmed');
 
     const p = (slug: string) => store.getProduct(db, slug)!;
     const order = (who: number, lines: [string, number][], fulfilment: 'pickup' | 'delivery', status: 'pending' | 'confirmed' | 'ready' | 'completed') => {

@@ -63,8 +63,16 @@ export function CatalogPanel({ kind }: { kind: Kind }) {
         <div>
           <h1>{isT ? 'Treatments' : 'Products'}</h1>
           <p className="muted">
-            {isT ? `The homepage shows the first 3 featured treatments (${featuredCount} featured now).` : 'Sold-out products stay visible but cannot be ordered. Hidden products are not shown.'}
+            {isT
+              ? `Categories: Facial Treatment, Acne Treatment and Skin Rejuvenation. The homepage shows the first 3 featured treatments (${featuredCount} featured now). Durations are used to plan booking slots; untick "Show duration on website" to keep an estimate private.`
+              : 'Sold-out products stay visible but cannot be ordered. Hidden products are not shown.'}
           </p>
+          {!isT && (
+            <p className="admin-note">
+              <strong>Demo products.</strong> These items are placeholders until the Jasmine Beauty Center product
+              catalogue is ready. Edit them, or hide them and add the real products.
+            </p>
+          )}
         </div>
         <button className="btn btn-small" onClick={() => setDraft(toDraft(null, kind))}>Add {isT ? 'treatment' : 'product'}</button>
       </div>

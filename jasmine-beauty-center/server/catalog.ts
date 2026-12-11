@@ -1,5 +1,5 @@
 // TREATMENT CATALOGUE, transcribed from the Jasmine Beauty Center catalogues
-// (Facial, Acne Treatment, Skin Rejuvenation, Hair Removal, Lash).
+// (Facial Treatment, Acne Treatment, Skin Rejuvenation).
 // Seeded into an empty database on first start (or with `npm run seed`). After that,
 // treatments are managed from the admin dashboard.
 //
@@ -14,11 +14,6 @@ type SeedProduct = Omit<Product, 'id' | 'slug' | 'active'>;
 const t = (x: Partial<SeedTreatment> & Pick<SeedTreatment, 'name' | 'category' | 'price' | 'duration' | 'image'>): SeedTreatment => ({
   description: '', suitableFor: '', benefits: [], showDuration: true, priceType: 'fixed', featured: false, ...x,
 });
-
-const HAIR_REMOVAL = {
-  description: 'Smooth, confident, hair-free skin.',
-  benefits: ['Gentle and safe', 'Long-lasting smoothness', 'Suitable for all skin types'],
-};
 
 export const SEED_TREATMENTS: SeedTreatment[] = [
   // ---- Facial ----
@@ -81,7 +76,7 @@ export const SEED_TREATMENTS: SeedTreatment[] = [
   }),
 
   // ---- Skin Rejuvenation (catalogue gives no durations) ----
-  t({ name: 'Skin Booster', category: 'skin', duration: 60, showDuration: false, price: 39900, image: '/images/t-skin-booster.jpg',
+  t({ name: 'Skin Booster', category: 'skin', duration: 60, showDuration: false, price: 39900, image: '/images/t-skin-booster.jpg', featured: true,
     description: 'Deep hydration for plump, dewy and healthy skin.' }),
   t({ name: 'Collagen Rejuvenation', category: 'skin', duration: 60, showDuration: false, price: 49900, image: '/images/t-collagen.jpg',
     description: 'Boosts skin elasticity and firmness.' }),
@@ -89,40 +84,6 @@ export const SEED_TREATMENTS: SeedTreatment[] = [
     description: 'Improves dullness and evens skin tone.' }),
   t({ name: 'Pore & Texture Refining', category: 'skin', duration: 60, showDuration: false, price: 39900, image: '/images/t-pore-texture.jpg',
     description: 'Smoother, more refined skin texture.' }),
-
-  // ---- Hair Removal (catalogue gives no durations) ----
-  t({ name: 'Underarm Hair Removal', category: 'hair-removal', duration: 30, showDuration: false, price: 6800, image: '/images/t-underarm.jpg', ...HAIR_REMOVAL }),
-  t({ name: 'Arms Hair Removal', category: 'hair-removal', duration: 45, showDuration: false, price: 6800, image: '/images/t-arms.jpg', ...HAIR_REMOVAL }),
-  t({ name: 'Legs Hair Removal', category: 'hair-removal', duration: 60, showDuration: false, price: 6800, image: '/images/t-legs.jpg', ...HAIR_REMOVAL }),
-  t({ name: 'Bikini Hair Removal', category: 'hair-removal', duration: 45, showDuration: false, price: 9800, priceType: 'from', image: '/images/t-bikini.jpg', ...HAIR_REMOVAL }),
-
-  // ---- Lash (catalogue gives no prices or durations for lash styles) ----
-  t({
-    name: 'YY Mermaid Lash', category: 'lash', duration: 120, showDuration: false, price: 0, priceType: 'enquire', image: '/images/t-yy-mermaid.jpg', featured: true,
-    description: 'Light and lively with clearly defined lashes, for bright, dewy-looking eyes.',
-    benefits: ['Light and natural', 'Makes the eyes look bigger', 'Fresh and lively'],
-  }),
-  t({
-    name: 'Fairy Lash', category: 'lash', duration: 120, showDuration: false, price: 0, priceType: 'enquire', image: '/images/t-fairy.jpg',
-    description: 'Light and dreamy with soft, defined layers, for a gentle, ethereal eye look.',
-    benefits: ['Dreamy and lively', 'Soft, defined layers', 'Gentle and natural'],
-  }),
-  t({
-    name: 'Shan Ye Cao Lash', category: 'lash', duration: 120, showDuration: false, price: 0, priceType: 'enquire', image: '/images/t-shan-ye-cao.jpg',
-    description: 'Naturally fluffy and softly eye-enlarging, for a fresh, natural look.',
-    benefits: ['Naturally fluffy', 'Softly enlarges the eyes', 'Fresh and natural'],
-  }),
-  t({
-    name: 'Light Thai Lash', category: 'lash', duration: 120, showDuration: false, price: 0, priceType: 'enquire', image: '/images/t-light-thai.jpg',
-    description: 'Naturally striking with a refined eyeliner effect, for deep, expressive eyes.',
-    benefits: ['Refined eyeliner effect', 'Deep, expressive eyes', 'Naturally elegant'],
-  }),
-  t({ name: 'Lash Tint (Only)', category: 'lash', duration: 30, showDuration: false, price: 5800, image: '/images/cat-lash.jpg',
-    description: 'Enhances your natural lash colour.' }),
-  t({ name: 'Lash Remover', category: 'lash', duration: 30, showDuration: false, price: 3000, image: '/images/cat-lash.jpg',
-    description: 'Safe and gentle removal of lash extensions.' }),
-  t({ name: 'Lash Refill', category: 'lash', duration: 60, showDuration: false, price: 3000, image: '/images/cat-lash.jpg',
-    description: 'Maintains a fuller, longer-lasting look.', suitableFor: 'Within 2–3 weeks of your lash appointment.' }),
 ];
 
 // DEMO PRODUCTS: replace with the Jasmine Beauty Center product catalogue.
@@ -179,18 +140,10 @@ export const SEED_PRODUCTS: SeedProduct[] = [
 
 const day = (open: string, close: string) => ({ closed: false, open, close });
 
-// Location and phone are from the catalogues. Opening hours are placeholders:
-// edit them, and add social links, in Admin › Settings.
+// Location and phone are from the catalogues; open Monday to Sunday, 10:00 AM – 6:00 PM.
+// Add the full street address and social links in Admin › Settings when ready.
 export const DEFAULT_SETTINGS: Settings = {
-  hours: [
-    day('10:00', '18:00'), // Sunday
-    { closed: true, open: '10:00', close: '20:00' }, // Monday
-    day('10:00', '20:00'),
-    day('10:00', '20:00'),
-    day('10:00', '20:00'),
-    day('10:00', '20:00'),
-    day('10:00', '20:00'), // Saturday
-  ],
+  hours: [0, 1, 2, 3, 4, 5, 6].map(() => day('10:00', '18:00')), // Sunday..Saturday
   slotInterval: 30,
   unavailableDates: [],
   bookingWindowDays: 60,

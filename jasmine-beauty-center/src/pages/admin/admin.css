@@ -78,3 +78,8 @@
   .activity li { grid-template-columns: 1fr auto; }
   .activity li .kind { grid-column: 1 / -1; }
 }
+
+.admin-note {
+  margin-top: 12px; padding: 12px 16px; max-width: 62ch; font-size: 14px; line-height: 1.55;
+  background: var(--champagne); border-left: 3px solid var(--gold); color: var(--chocolate);
+}

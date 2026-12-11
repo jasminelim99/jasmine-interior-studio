@@ -24,7 +24,7 @@ export function Home() {
           <div className="hero-copy">
             <p className="eyebrow">Jasmine Beauty Center</p>
             <h1>Radiant skin, <em>beautifully</em> cared for.</h1>
-            <p className="hero-sub">Facial, acne, skin and lash care in a calm, private space.</p>
+            <p className="hero-sub">Facial, acne and skin rejuvenation treatments in a calm, private space.</p>
             <div className="hero-ctas">
               <Link to="/book" className="btn">Book Appointment</Link>
               <Link to="/treatments" className="btn btn-outline">Explore Treatments</Link>

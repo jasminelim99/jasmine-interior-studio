@@ -23,16 +23,38 @@ export function openDb(file = DB_FILE): DB {
   return db;
 }
 
-/** Databases created with the first demo catalogue: hide those treatments and add the real catalogue. */
+const KNOWN_CATEGORIES = TREATMENT_CATEGORIES.map((c) => `'${c.slug}'`).join(',');
+
+/**
+ * Bring older databases up to the current catalogue (runs on every start, safe to repeat):
+ * - treatments in retired categories (e.g. Hair Removal, Lash) are switched off and hidden;
+ * - a database from the first demo catalogue gets the real catalogue added;
+ * - once (catalogue v3): featured treatments and opening hours follow the new defaults.
+ */
 function upgradeCatalogue(db: DB) {
-  const known = TREATMENT_CATEGORIES.map((c) => `'${c.slug}'`).join(',');
-  const stale = (db.prepare(`SELECT COUNT(*) AS n FROM treatments WHERE category NOT IN (${known})`).get() as { n: number }).n;
-  const current = (db.prepare(`SELECT COUNT(*) AS n FROM treatments WHERE category IN (${known}) AND category != 'facial' AND category != 'skin'`).get() as { n: number }).n;
-  if (stale === 0 || current > 0) return;
   db.transaction(() => {
-    db.exec('UPDATE treatments SET active = 0, featured = 0');
-    const base = (db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS n FROM treatments').get() as { n: number }).n;
-    SEED_TREATMENTS.forEach((t, i) => createTreatment(db, { ...t, active: true }, base + 1 + i));
+    db.exec(`UPDATE treatments SET active = 0, featured = 0 WHERE category NOT IN (${KNOWN_CATEGORIES})`);
+
+    const hasRealCatalogue = (db.prepare("SELECT COUNT(*) AS n FROM treatments WHERE category = 'acne'").get() as { n: number }).n > 0;
+    if (!hasRealCatalogue) {
+      db.exec('UPDATE treatments SET active = 0, featured = 0');
+      const base = (db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS n FROM treatments').get() as { n: number }).n;
+      SEED_TREATMENTS.forEach((t, i) => createTreatment(db, { ...t, active: true }, base + 1 + i));
+    }
+
+    if (!db.prepare("SELECT 1 FROM settings WHERE key = 'catalogue_v3'").get()) {
+      const featured = SEED_TREATMENTS.filter((t) => t.featured).map((t) => t.name);
+      const setFeatured = db.prepare('UPDATE treatments SET featured = ? WHERE name = ? AND active = 1');
+      db.exec('UPDATE treatments SET featured = 0');
+      featured.forEach((name) => setFeatured.run(1, name));
+      const saved = db.prepare("SELECT value FROM settings WHERE key = 'site'").get() as { value: string } | undefined;
+      if (saved) {
+        const site = JSON.parse(saved.value) as Partial<Settings>;
+        site.hours = DEFAULT_SETTINGS.hours;
+        db.prepare("UPDATE settings SET value = ? WHERE key = 'site'").run(JSON.stringify(site));
+      }
+      db.prepare("INSERT INTO settings (key, value) VALUES ('catalogue_v3', '1')").run();
+    }
   })();
 }
 
@@ -179,6 +201,7 @@ export function seedCatalogue(db: DB, reset = false) {
     }
     SEED_TREATMENTS.forEach((t, i) => createTreatment(db, { ...t, active: true }, i));
     SEED_PRODUCTS.forEach((p, i) => createProduct(db, { ...p, active: true }, i));
+    db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('catalogue_v3', '1')").run();
   })();
 }
 
@@ -200,6 +223,7 @@ const toTreatment = (r: TreatmentRow): Treatment => ({
 export function listTreatments(db: DB, opts: { includeInactive?: boolean; category?: string } = {}): Treatment[] {
   const where: string[] = [];
   const args: unknown[] = [];
+  where.push(`category IN (${KNOWN_CATEGORIES})`); // retired categories are never listed
   if (!opts.includeInactive) where.push('active = 1');
   if (opts.category) { where.push('category = ?'); args.push(opts.category); }
   const sql = `SELECT * FROM treatments ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY sort_order, id`;

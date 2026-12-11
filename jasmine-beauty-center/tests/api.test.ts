@@ -15,7 +15,7 @@ let token = '';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'jasmine-test-'));
 const db = openDb(':memory:');
 
-// A future Tuesday (open 10:00–20:00 in the default settings).
+// A future Tuesday (open 10:00–18:00, like every day, in the default settings).
 let day = addDays(nowAtCenter().date, 7);
 while (dayOfWeek(day) !== 2) day = addDays(day, 1);
 
@@ -36,16 +36,31 @@ after(() => server.close());
 
 const treatmentId = () => (db.prepare("SELECT id FROM treatments WHERE slug = 'deep-cleansing-acne-facial'").get() as { id: number }).id;
 
-test('catalogue lists active treatments and five categories worth of data', async () => {
+test('catalogue offers only facial, acne and skin rejuvenation treatments', async () => {
   const r = await call('GET', '/api/treatments');
   assert.equal(r.status, 200);
-  assert.equal(new Set(r.body.map((t: { category: string }) => t.category)).size, 5);
-  assert.equal(r.body.filter((t: { featured: boolean }) => t.featured).length, 3);
-  const bikini = r.body.find((t: { slug: string }) => t.slug === 'bikini-hair-removal');
-  assert.equal(bikini.price, 9800);
-  assert.equal(bikini.priceType, 'from');
-  const lash = r.body.find((t: { slug: string }) => t.slug === 'yy-mermaid-lash');
-  assert.equal(lash.priceType, 'enquire');
+  const cats = new Set(r.body.map((t: { category: string }) => t.category));
+  assert.deepEqual([...cats].sort(), ['acne', 'facial', 'skin']);
+  assert.equal(r.body.length, 13);
+  const featured = r.body.filter((t: { featured: boolean }) => t.featured);
+  assert.deepEqual(featured.map((t: { category: string }) => t.category).sort(), ['acne', 'facial', 'skin']);
+  const extraction = r.body.find((t: { slug: string }) => t.slug === 'acne-extraction-treatment');
+  assert.equal(extraction.duration, 75);
+  const booster = r.body.find((t: { slug: string }) => t.slug === 'skin-booster');
+  assert.equal(booster.duration, 60);
+  assert.equal(booster.showDuration, false);
+  assert.equal((await call('GET', '/api/treatments?category=lash')).status, 400);
+  assert.equal((await call('GET', '/api/treatments?category=hair-removal')).status, 400);
+});
+
+test('open Monday to Sunday, 10:00 AM to 6:00 PM', async () => {
+  const site = await call('GET', '/api/site');
+  assert.equal(site.body.hours.length, 7);
+  for (const h of site.body.hours) assert.deepEqual(h, { closed: false, open: '10:00', close: '18:00' });
+  const r = await call('GET', `/api/availability?treatmentId=${treatmentId()}&date=${day}`);
+  const times = r.body.slots.map((s: { time: string }) => s.time);
+  assert.equal(times[0], '10:00');
+  assert.equal(times.at(-1), '16:30'); // a 75 min treatment must end by 18:00
 });
 
 test('booking starts as pending and does not expose the phone number', async () => {
@@ -61,7 +76,7 @@ test('booking starts as pending and does not expose the phone number', async () 
 });
 
 test('the same submission sent twice creates one appointment', async () => {
-  const body = { treatmentId: treatmentId(), date: day, time: '17:00', customerName: 'Dup Test', phone: '012-999 0000', clientRef: 'c-dup' };
+  const body = { treatmentId: treatmentId(), date: day, time: '16:00', customerName: 'Dup Test', phone: '012-999 0000', clientRef: 'c-dup' };
   const a = await call('POST', '/api/appointments', body);
   const b = await call('POST', '/api/appointments', body);
   assert.equal(a.status, 201);
@@ -104,10 +119,12 @@ test('pending requests do not block a slot; approving blocks overlapping times; 
 test('closed days and unavailable dates cannot be booked', async () => {
   let monday = day;
   while (dayOfWeek(monday) !== 1) monday = addDays(monday, 1);
+  const settings = (await call('GET', '/api/admin/settings', undefined, true)).body;
+  const hours = settings.hours.map((h: object, i: number) => (i === 1 ? { ...h, closed: true } : h));
+  await call('PUT', '/api/admin/settings', { ...settings, hours }, true);
   const r = await call('GET', `/api/availability?treatmentId=${treatmentId()}&date=${monday}`);
   assert.match(r.body.closedReason, /closed/i);
 
-  const settings = (await call('GET', '/api/admin/settings', undefined, true)).body;
   const holiday = addDays(day, 1);
   const saved = await call('PUT', '/api/admin/settings', { ...settings, unavailableDates: [holiday] }, true);
   assert.equal(saved.status, 200);

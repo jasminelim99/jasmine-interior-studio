@@ -28,36 +28,39 @@ In production the server refuses to start unless `ADMIN_PASSWORD` has 12+ charac
 
 ## Catalogue
 
-The treatment menu in `server/catalog.ts` is transcribed from the five Jasmine Beauty Center
-catalogues: Facial (3), Acne Treatment (6), Skin Rejuvenation (4), Hair Removal (4) and Lash
-(4 styles and 3 add-ons). The photos on the cards come from the same catalogues.
+The treatment menu in `server/catalog.ts` is transcribed from the Jasmine Beauty Center
+catalogues. The center focuses on facial and skincare, with three categories:
+Facial Treatment (3), Acne Treatment (6) and Skin Rejuvenation (4). The photos on the cards
+come from the same catalogues.
 
-- Prices can be fixed (RM 128), a starting price (Bikini: From RM 98) or "Price on consultation"
-  (the four lash styles, which have no price in the catalogue).
-- Booking needs a duration to plan time slots. Where a catalogue gives none (Skin Rejuvenation,
-  Hair Removal, Lash), an estimate is used and **hidden from customers**. Confirm them in
-  Admin › Treatments and tick "Show duration on website" once correct.
-- Acne Extraction is listed as 60–75 minutes; it books 75 minutes.
-- A database created before this catalogue is upgraded automatically on start: the old demo
-  treatments are disabled and the catalogue is added.
+- Every treatment's duration can be changed in Admin › Treatments. Durations plan the booking
+  slots; untick "Show duration on website" to keep one private.
+- Acne Extraction books 75 minutes.
+- Skin Rejuvenation uses 60 minutes as an internal estimate, **hidden from customers** until
+  you confirm it and tick "Show duration on website".
+- Older databases are upgraded automatically on start: treatments from retired categories
+  (Hair Removal, Lash) are switched off and hidden everywhere, including booking and the admin.
+  Featured treatments and opening hours are reset once to the new defaults.
 
 ## Before going live
 
-1. **Durations:** confirm the estimated durations above.
-2. **Lash prices:** add prices for the four lash styles if you want them shown.
-3. **Opening hours and social links:** the hours are placeholders and Instagram/Facebook are
-   empty. Edit them in Admin › Settings. Location (Miri, Sarawak) and phone (012-345 6789)
-   come from the catalogues; add a full street address there for the map.
-4. **Products:** the products in `server/catalog.ts` are still demo entries. Replace them
-   with the real product catalogue, or edit them in the admin.
+1. **Durations:** confirm the Skin Rejuvenation durations and each facial's duration.
+2. **Address:** the location is Miri, Sarawak. Add the full street address in Admin › Settings
+   (it is also used for the map).
+3. **Social links:** Instagram and Facebook stay hidden until you add their URLs in
+   Admin › Settings.
+4. **Products:** the products are demo entries, not the final catalogue. Replace them in
+   Admin › Products (or in `server/catalog.ts`) when the real product list is ready.
 5. **Hero photo:** to change it, upload a new wide photo (face on the right) in
    Admin › Settings › Homepage hero photo.
+
+Opening hours are Monday to Sunday, 10:00 AM – 6:00 PM (editable in Admin › Settings).
 
 ## Pages
 
 | Customer | Admin |
 | --- | --- |
-| `/` homepage: hero, 5 categories, 3 featured treatments, about band | Dashboard: totals and recent activity |
+| `/` homepage: hero, 3 categories, 3 featured treatments, about band | Dashboard: totals and recent activity |
 | `/treatments` filterable by category | Appointments: approve, decline, complete, cancel |
 | `/products` filterable, add to cart | Orders: view and update status |
 | `/book` → `/booking/:ref` | Treatments / Products: add, edit, prices, images, enable, sold out, featured |

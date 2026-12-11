@@ -2,7 +2,7 @@
 
 - `hero-model.jpg`: Jasmine Beauty Center's own model photo (homepage hero).
 - `cat-*.jpg` and `t-*.jpg`: photos from the Jasmine Beauty Center treatment catalogues
-  (Facial, Acne Treatment, Skin Rejuvenation, Hair Removal, Lash), cropped for the website.
+  (Facial Treatment, Acne Treatment, Skin Rejuvenation), cropped for the website.
 
 The product photos and the about photo are from [Unsplash](https://unsplash.com) under the
 [Unsplash License](https://unsplash.com/license) (free for commercial use). Replace them with
