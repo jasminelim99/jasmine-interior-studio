@@ -6,3 +6,10 @@ data/uploads
 *.log
 .env
 test-results
+.env.*
+!.env.example
+.vercel
+*.local
+coverage
+.DS_Store
+Thumbs.db

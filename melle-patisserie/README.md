@@ -25,7 +25,7 @@ ADMIN_PASSWORD=your-secret npm start    # serves site + API on http://localhost:
 ```
 
 Admin dashboard: **/admin** (also linked as "Staff login" in the footer).
-Without `ADMIN_PASSWORD`, the demo password is `melle-admin` and a warning is printed.
+In development, without `ADMIN_PASSWORD`, the demo password is `melle-admin` and a warning is printed. In production (`npm start`) the server refuses to start unless `ADMIN_PASSWORD` is set to 12+ characters.
 
 ## Stack
 
