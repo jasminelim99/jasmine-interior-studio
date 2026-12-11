@@ -1,0 +1,20 @@
+import path from 'node:path';
+import { createApp } from './app.js';
+import { openDb } from './db.js';
+
+const PORT = Number(process.env.PORT ?? 3001);
+let adminPassword = process.env.ADMIN_PASSWORD ?? '';
+if (!adminPassword) {
+  adminPassword = 'melle-admin';
+  console.warn('[melle] ADMIN_PASSWORD is not set — using the demo password "melle-admin". Set it before going live.');
+}
+
+const db = openDb();
+const app = createApp({
+  db,
+  adminPassword,
+  uploadDir: process.env.UPLOAD_DIR ?? path.resolve('data', 'uploads'),
+  staticDir: process.env.NODE_ENV === 'production' ? path.resolve('dist') : undefined,
+});
+
+app.listen(PORT, () => console.log(`[melle] API listening on http://localhost:${PORT}`));
