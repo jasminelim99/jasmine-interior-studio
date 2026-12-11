@@ -1,7 +1,8 @@
 # Photography
 
-`hero-model.jpg` (homepage hero) is the Jasmine Beauty Center model photo. Until it is added,
-the homepage shows a champagne placeholder. You can also upload it in Admin › Settings.
+`hero-model.jpg` (homepage hero) is Jasmine Beauty Center's own model photo. To change it,
+replace the file or upload a new one in Admin › Settings. The hero is a full-width banner,
+so a wide (16:9) photo with the face on the right works best.
 
 All other photos are from [Unsplash](https://unsplash.com) under the
 [Unsplash License](https://unsplash.com/license) (free for commercial use). Replace them with

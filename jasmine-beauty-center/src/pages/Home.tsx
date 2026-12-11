@@ -16,7 +16,11 @@ export function Home() {
   return (
     <>
       <section className="hero">
-        <div className="wrap hero-grid">
+        {site && !heroFailed && (
+          <img className="hero-img" src={site.heroImage} alt="Woman with radiant, glowing skin" fetchPriority="high" onError={() => setHeroFailed(true)} />
+        )}
+        <div className="hero-shade" aria-hidden="true" />
+        <div className="wrap">
           <div className="hero-copy">
             <p className="eyebrow">Jasmine Beauty Center</p>
             <h1>Radiant skin, <em>beautifully</em> cared for.</h1>
@@ -25,20 +29,6 @@ export function Home() {
               <Link to="/book" className="btn">Book Appointment</Link>
               <Link to="/treatments" className="btn btn-outline">Explore Treatments</Link>
             </div>
-          </div>
-          <div className="hero-media">
-            <div className="hero-frame">
-              {site && !heroFailed && (
-                <img src={site.heroImage} alt="Woman with glowing skin" fetchPriority="high" onError={() => setHeroFailed(true)} />
-              )}
-              {heroFailed && (
-                <div className="hero-placeholder" aria-hidden="true">
-                  <span>Hero photo</span>
-                  <span>Add the model photo at public/images/hero-model.jpg</span>
-                </div>
-              )}
-            </div>
-            <span className="hero-accent" aria-hidden="true" />
           </div>
         </div>
       </section>

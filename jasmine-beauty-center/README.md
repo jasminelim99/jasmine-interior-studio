@@ -28,8 +28,8 @@ In production the server refuses to start unless `ADMIN_PASSWORD` has 12+ charac
 
 ## Before going live
 
-1. **Hero photo:** save the model photo as `public/images/hero-model.jpg`, or upload it in
-   Admin › Settings › Homepage hero photo. Until then the hero shows a placeholder.
+1. **Hero photo:** `public/images/hero-model.jpg` is the brand banner. To change it, upload a
+   new wide photo (face on the right) in Admin › Settings › Homepage hero photo.
 2. **Catalogue:** the treatments and products in `server/catalog.ts` are demo entries.
    Replace them with the real catalogue (or edit them in the admin), then `npm run seed`
    to reset a database.
