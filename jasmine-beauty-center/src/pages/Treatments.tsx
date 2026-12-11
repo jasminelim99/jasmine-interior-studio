@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { TREATMENT_CATEGORIES, formatDuration, formatRM, type Treatment } from '../../shared/types';
+import { TREATMENT_CATEGORIES, formatDuration, formatPrice, type Treatment } from '../../shared/types';
 import { ErrorState, Loading } from '../components/States';
 import { api } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
@@ -42,12 +42,13 @@ export function Treatments() {
               <div className="img"><img src={t.image} alt={t.name} loading="lazy" /></div>
               <p className="eyebrow cat">{catName(t.category)}</p>
               <h3>{t.name}</h3>
-              <p className="desc">{t.description}</p>
+              {t.description && <p className="desc">{t.description}</p>}
+              {t.suitableFor && <p className="suitable"><span>Suitable for</span> {t.suitableFor}</p>}
               {t.benefits.length > 0 && (
                 <ul className="benefits">{t.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
               )}
               <div className="t-foot">
-                <p className="t-meta">{formatRM(t.price)} <span>· {formatDuration(t.duration)}</span></p>
+                <p className="t-meta">{formatPrice(t.price, t.priceType)}{t.showDuration && <span> · {formatDuration(t.duration)}</span>}</p>
                 <Link to={`/book?treatment=${t.slug}`} className="btn btn-small">Book Now</Link>
               </div>
             </article>

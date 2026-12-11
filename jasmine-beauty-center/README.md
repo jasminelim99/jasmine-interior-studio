@@ -26,15 +26,32 @@ ADMIN_PASSWORD=your-long-secret npm start   # site + API on http://localhost:300
 Admin: **/admin** (footer link "Staff"). In development the demo password is `jasmine-admin`.
 In production the server refuses to start unless `ADMIN_PASSWORD` has 12+ characters.
 
+## Catalogue
+
+The treatment menu in `server/catalog.ts` is transcribed from the five Jasmine Beauty Center
+catalogues: Facial (3), Acne Treatment (6), Skin Rejuvenation (4), Hair Removal (4) and Lash
+(4 styles and 3 add-ons). The photos on the cards come from the same catalogues.
+
+- Prices can be fixed (RM 128), a starting price (Bikini: From RM 98) or "Price on consultation"
+  (the four lash styles, which have no price in the catalogue).
+- Booking needs a duration to plan time slots. Where a catalogue gives none (Skin Rejuvenation,
+  Hair Removal, Lash), an estimate is used and **hidden from customers**. Confirm them in
+  Admin › Treatments and tick "Show duration on website" once correct.
+- Acne Extraction is listed as 60–75 minutes; it books 75 minutes.
+- A database created before this catalogue is upgraded automatically on start: the old demo
+  treatments are disabled and the catalogue is added.
+
 ## Before going live
 
-1. **Hero photo:** `public/images/hero-model.jpg` is the brand banner. To change it, upload a
-   new wide photo (face on the right) in Admin › Settings › Homepage hero photo.
-2. **Catalogue:** the treatments and products in `server/catalog.ts` are demo entries.
-   Replace them with the real catalogue (or edit them in the admin), then `npm run seed`
-   to reset a database.
-3. **Business details:** address, phone, WhatsApp, social links and hours are placeholders.
-   Edit them in Admin › Settings.
+1. **Durations:** confirm the estimated durations above.
+2. **Lash prices:** add prices for the four lash styles if you want them shown.
+3. **Opening hours and social links:** the hours are placeholders and Instagram/Facebook are
+   empty. Edit them in Admin › Settings. Location (Miri, Sarawak) and phone (012-345 6789)
+   come from the catalogues; add a full street address there for the map.
+4. **Products:** the products in `server/catalog.ts` are still demo entries. Replace them
+   with the real product catalogue, or edit them in the admin.
+5. **Hero photo:** to change it, upload a new wide photo (face on the right) in
+   Admin › Settings › Homepage hero photo.
 
 ## Pages
 

@@ -25,21 +25,21 @@ export function seedDemoActivity(db: DB) {
     const tr = t(slug);
     const a = store.insertAppointment(db, {
       clientRef: null, customerName: people[p].name, phone: people[p].phone, treatmentId: tr.id, treatmentName: tr.name,
-      duration: tr.duration, price: tr.price, date: dayOffset < 0 ? addDays(today, dayOffset) : openDay(dayOffset), time, remarks,
+      duration: tr.duration, price: tr.price, priceType: tr.priceType, date: dayOffset < 0 ? addDays(today, dayOffset) : openDay(dayOffset), time, remarks,
     });
     if (status !== 'pending') store.updateAppointmentStatus(db, a.id, status, status === 'cancelled' ? 'Customer asked to cancel' : undefined);
   };
 
   db.transaction(() => {
-    book(0, 'signature-hydrating-facial', -12, '11:00', 'completed');
-    book(1, 'hot-stone-therapy', -5, '15:00', 'completed');
-    book(2, 'gel-manicure', -2, '14:00', 'cancelled');
-    book(0, 'collagen-lift-treatment', 1, '11:00', 'confirmed');
-    book(3, 'lash-lift-and-tint', 1, '15:00', 'confirmed', 'First time doing a lash lift.');
-    book(4, 'deep-cleansing-facial', 2, '10:30', 'pending', 'Sensitive skin, please use gentle products.');
-    book(5, 'aromatherapy-massage', 2, '16:00', 'pending');
-    book(1, 'brightening-enzyme-peel', 3, '13:00', 'pending');
-    book(2, 'spa-pedicure', 4, '12:00', 'confirmed');
+    book(0, 'hydration-facial', -12, '11:00', 'completed');
+    book(1, 'blue-led-acne-care', -5, '15:00', 'completed');
+    book(2, 'underarm-hair-removal', -2, '14:00', 'cancelled');
+    book(0, 'skin-booster', 1, '11:00', 'confirmed');
+    book(3, 'yy-mermaid-lash', 1, '15:00', 'confirmed', 'First time getting lash extensions.');
+    book(4, 'acne-extraction-treatment', 2, '10:30', 'pending', 'Sensitive skin, please use gentle products.');
+    book(5, 'basic-facial', 2, '16:00', 'pending');
+    book(1, 'post-acne-marks-treatment', 3, '13:00', 'pending');
+    book(2, 'legs-hair-removal', 4, '12:00', 'confirmed');
 
     const p = (slug: string) => store.getProduct(db, slug)!;
     const order = (who: number, lines: [string, number][], fulfilment: 'pickup' | 'delivery', status: 'pending' | 'confirmed' | 'ready' | 'completed') => {
@@ -51,7 +51,7 @@ export function seedDemoActivity(db: DB) {
       const deliveryFee = fulfilment === 'delivery' ? 1000 : 0;
       const o = store.insertOrder(db, {
         clientRef: null, customerName: people[who].name, phone: people[who].phone, fulfilment,
-        address: fulfilment === 'delivery' ? '22, Jalan SS 2/24, 47300 Petaling Jaya, Selangor' : null,
+        address: fulfilment === 'delivery' ? 'Lot 1123, Jalan Merpati, 98000 Miri, Sarawak' : null,
         remarks: null, items, subtotal, deliveryFee, total: subtotal + deliveryFee,
         paymentMethod: fulfilment === 'delivery' ? 'Pay on delivery' : 'Pay at store',
       });

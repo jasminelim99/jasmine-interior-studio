@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { TREATMENT_CATEGORIES, formatDuration, formatRM, type Treatment } from '../../shared/types';
+import { TREATMENT_CATEGORIES, formatDuration, formatPrice, type Treatment } from '../../shared/types';
 import { api } from '../lib/api';
 import { useSite } from '../lib/site';
 import { useAsync } from '../lib/useAsync';
@@ -24,7 +24,7 @@ export function Home() {
           <div className="hero-copy">
             <p className="eyebrow">Jasmine Beauty Center</p>
             <h1>Radiant skin, <em>beautifully</em> cared for.</h1>
-            <p className="hero-sub">Facials, skin and body treatments in a calm, private space.</p>
+            <p className="hero-sub">Facial, acne, skin and lash care in a calm, private space.</p>
             <div className="hero-ctas">
               <Link to="/book" className="btn">Book Appointment</Link>
               <Link to="/treatments" className="btn btn-outline">Explore Treatments</Link>
@@ -64,7 +64,7 @@ export function Home() {
                   <div className="body">
                     <div>
                       <h3>{t.name}</h3>
-                      <p className="meta">{formatDuration(t.duration)} · {formatRM(t.price)}</p>
+                      <p className="meta">{t.showDuration && `${formatDuration(t.duration)} · `}{formatPrice(t.price, t.priceType)}</p>
                     </div>
                     <span className="book">Book</span>
                   </div>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  TREATMENT_CATEGORIES, addDays, dayOfWeek, formatDate, formatDuration, formatRM, formatTime, isValidPhone,
+  TREATMENT_CATEGORIES, addDays, dayOfWeek, formatDate, formatDuration, formatPrice, formatTime, isValidPhone,
   type Availability, type PublicAppointment, type Treatment,
 } from '../../shared/types';
 import { ErrorState, Loading } from '../components/States';
@@ -106,7 +106,7 @@ export function Book() {
         <section className="step">
           <div className="step-head">
             <span className="step-num">01</span><h2>Treatment</h2>
-            {treatment && <span className="step-summary">{formatDuration(treatment.duration)} · {formatRM(treatment.price)}</span>}
+            {treatment && <span className="step-summary">{treatment.showDuration && `${formatDuration(treatment.duration)} · `}{formatPrice(treatment.price, treatment.priceType)}</span>}
           </div>
           <div className="field" style={{ marginBottom: 0 }}>
             <label htmlFor="treatment" className="visually-hidden">Treatment</label>
@@ -118,7 +118,7 @@ export function Book() {
               {TREATMENT_CATEGORIES.map((c) => (
                 <optgroup key={c.slug} label={c.name}>
                   {(treatments ?? []).filter((t) => t.category === c.slug).map((t) => (
-                    <option key={t.id} value={t.slug}>{t.name} · {formatDuration(t.duration)} · {formatRM(t.price)}</option>
+                    <option key={t.id} value={t.slug}>{t.name} · {formatPrice(t.price, t.priceType)}</option>
                   ))}
                 </optgroup>
               ))}

@@ -6,7 +6,7 @@ export const MAX_QTY_PER_LINE = 20;
 
 // ---------- Catalogue ----------
 
-export type TreatmentCategorySlug = 'facial' | 'skin' | 'body' | 'eye-brow' | 'hand-foot';
+export type TreatmentCategorySlug = 'facial' | 'acne' | 'skin' | 'hair-removal' | 'lash';
 
 export interface TreatmentCategory {
   slug: TreatmentCategorySlug;
@@ -16,11 +16,11 @@ export interface TreatmentCategory {
 
 /** The five main treatment categories shown on the homepage. */
 export const TREATMENT_CATEGORIES: TreatmentCategory[] = [
-  { slug: 'facial', name: 'Facials', image: '/images/cat-facial.jpg' },
+  { slug: 'facial', name: 'Facial', image: '/images/cat-facial.jpg' },
+  { slug: 'acne', name: 'Acne Treatment', image: '/images/cat-acne.jpg' },
   { slug: 'skin', name: 'Skin Rejuvenation', image: '/images/cat-skin.jpg' },
-  { slug: 'body', name: 'Body Treatments', image: '/images/cat-body.jpg' },
-  { slug: 'eye-brow', name: 'Eyes & Brows', image: '/images/cat-eye-brow.jpg' },
-  { slug: 'hand-foot', name: 'Hands & Feet', image: '/images/cat-hand-foot.jpg' },
+  { slug: 'hair-removal', name: 'Hair Removal', image: '/images/cat-hair.jpg' },
+  { slug: 'lash', name: 'Lash', image: '/images/cat-lash.jpg' },
 ];
 
 export type ProductCategorySlug = 'cleanse' | 'treat' | 'moisturise' | 'body-tools';
@@ -32,15 +32,22 @@ export const PRODUCT_CATEGORIES: { slug: ProductCategorySlug; name: string }[] =
   { slug: 'body-tools', name: 'Body & Tools' },
 ];
 
+/** fixed: "RM 128"; from: "From RM 98"; enquire: price given at consultation. */
+export const PRICE_TYPES = ['fixed', 'from', 'enquire'] as const;
+export type PriceType = (typeof PRICE_TYPES)[number];
+
 export interface Treatment {
   id: number;
   slug: string;
   name: string;
   category: TreatmentCategorySlug;
   description: string;
+  suitableFor: string;
   benefits: string[];
-  duration: number; // minutes
+  duration: number; // minutes, used to plan appointment slots
+  showDuration: boolean; // false = duration not published (not in the catalogue)
   price: number; // sen
+  priceType: PriceType;
   image: string;
   active: boolean;
   featured: boolean;
@@ -76,6 +83,7 @@ export interface Appointment {
   treatmentName: string;
   duration: number;
   price: number;
+  priceType: PriceType;
   date: string; // YYYY-MM-DD
   time: string; // HH:MM
   remarks: string | null;
@@ -92,6 +100,7 @@ export interface PublicAppointment {
   treatmentName: string;
   duration: number;
   price: number;
+  priceType: PriceType;
   date: string;
   time: string;
   status: AppointmentStatus;
@@ -203,6 +212,11 @@ export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'
 export function formatRM(sen: number): string {
   const rm = sen / 100;
   return `RM ${Number.isInteger(rm) ? rm.toLocaleString('en-MY') : rm.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+export function formatPrice(price: number, priceType: PriceType): string {
+  if (priceType === 'enquire') return 'Price on consultation';
+  return priceType === 'from' ? `From ${formatRM(price)}` : formatRM(price);
 }
 
 export function formatDuration(min: number): string {

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {
-  overlaps, normalisePhone,
+  TREATMENT_CATEGORIES, overlaps, normalisePhone, type PriceType,
   type Appointment, type AppointmentStatus, type Customer, type Fulfilment, type Order, type OrderItem,
   type OrderStatus, type Product, type ProductCategorySlug, type Settings, type Treatment, type TreatmentCategorySlug,
 } from '../shared/types.js';
@@ -19,7 +19,26 @@ export function openDb(file = DB_FILE): DB {
   db.pragma('foreign_keys = ON');
   migrate(db);
   if (count(db, 'treatments') === 0 && count(db, 'products') === 0) seedCatalogue(db);
+  else upgradeCatalogue(db);
   return db;
+}
+
+/** Databases created with the first demo catalogue: hide those treatments and add the real catalogue. */
+function upgradeCatalogue(db: DB) {
+  const known = TREATMENT_CATEGORIES.map((c) => `'${c.slug}'`).join(',');
+  const stale = (db.prepare(`SELECT COUNT(*) AS n FROM treatments WHERE category NOT IN (${known})`).get() as { n: number }).n;
+  const current = (db.prepare(`SELECT COUNT(*) AS n FROM treatments WHERE category IN (${known}) AND category != 'facial' AND category != 'skin'`).get() as { n: number }).n;
+  if (stale === 0 || current > 0) return;
+  db.transaction(() => {
+    db.exec('UPDATE treatments SET active = 0, featured = 0');
+    const base = (db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS n FROM treatments').get() as { n: number }).n;
+    SEED_TREATMENTS.forEach((t, i) => createTreatment(db, { ...t, active: true }, base + 1 + i));
+  })();
+}
+
+function addColumn(db: DB, table: string, column: string, ddl: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
 }
 
 const count = (db: DB, table: string) => (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
@@ -33,9 +52,12 @@ function migrate(db: DB) {
       name TEXT NOT NULL,
       category TEXT NOT NULL,
       description TEXT NOT NULL DEFAULT '',
+      suitable_for TEXT NOT NULL DEFAULT '',
       benefits TEXT NOT NULL DEFAULT '[]',
       duration INTEGER NOT NULL CHECK (duration > 0),
+      show_duration INTEGER NOT NULL DEFAULT 1,
       price INTEGER NOT NULL CHECK (price >= 0),
+      price_type TEXT NOT NULL DEFAULT 'fixed',
       image TEXT NOT NULL DEFAULT '',
       active INTEGER NOT NULL DEFAULT 1,
       featured INTEGER NOT NULL DEFAULT 0,
@@ -78,6 +100,7 @@ function migrate(db: DB) {
       treatment_name TEXT NOT NULL,
       duration INTEGER NOT NULL,
       price INTEGER NOT NULL,
+      price_type TEXT NOT NULL DEFAULT 'fixed',
       date TEXT NOT NULL,
       time TEXT NOT NULL,
       remarks TEXT,
@@ -125,6 +148,10 @@ function migrate(db: DB) {
       expires_at INTEGER NOT NULL
     );
   `);
+  addColumn(db, 'treatments', 'suitable_for', "TEXT NOT NULL DEFAULT ''");
+  addColumn(db, 'treatments', 'show_duration', 'INTEGER NOT NULL DEFAULT 1');
+  addColumn(db, 'treatments', 'price_type', "TEXT NOT NULL DEFAULT 'fixed'");
+  addColumn(db, 'appointments', 'price_type', "TEXT NOT NULL DEFAULT 'fixed'");
 }
 
 // ---------- Slugs ----------
@@ -160,14 +187,14 @@ export function seedCatalogue(db: DB, reset = false) {
 export type TreatmentInput = Omit<Treatment, 'id' | 'slug'>;
 
 interface TreatmentRow {
-  id: number; slug: string; name: string; category: string; description: string; benefits: string;
-  duration: number; price: number; image: string; active: number; featured: number;
+  id: number; slug: string; name: string; category: string; description: string; suitable_for: string; benefits: string;
+  duration: number; show_duration: number; price: number; price_type: string; image: string; active: number; featured: number;
 }
 
 const toTreatment = (r: TreatmentRow): Treatment => ({
   id: r.id, slug: r.slug, name: r.name, category: r.category as TreatmentCategorySlug, description: r.description,
-  benefits: JSON.parse(r.benefits), duration: r.duration, price: r.price, image: r.image,
-  active: !!r.active, featured: !!r.featured,
+  suitableFor: r.suitable_for, benefits: JSON.parse(r.benefits), duration: r.duration, showDuration: !!r.show_duration,
+  price: r.price, priceType: r.price_type as PriceType, image: r.image, active: !!r.active, featured: !!r.featured,
 });
 
 export function listTreatments(db: DB, opts: { includeInactive?: boolean; category?: string } = {}): Treatment[] {
@@ -187,10 +214,10 @@ export function getTreatment(db: DB, idOrSlug: number | string): Treatment | und
 
 export function createTreatment(db: DB, t: TreatmentInput, sortOrder?: number): Treatment {
   const order = sortOrder ?? (db.prepare('SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM treatments').get() as { n: number }).n;
-  const info = db.prepare(`INSERT INTO treatments (slug, name, category, description, benefits, duration, price, image, active, featured, sort_order)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-    uniqueSlug(db, 'treatments', slugify(t.name)), t.name, t.category, t.description, JSON.stringify(t.benefits),
-    t.duration, t.price, t.image, t.active ? 1 : 0, t.featured ? 1 : 0, order,
+  const info = db.prepare(`INSERT INTO treatments (slug, name, category, description, suitable_for, benefits, duration, show_duration, price, price_type, image, active, featured, sort_order)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    uniqueSlug(db, 'treatments', slugify(t.name)), t.name, t.category, t.description, t.suitableFor, JSON.stringify(t.benefits),
+    t.duration, t.showDuration ? 1 : 0, t.price, t.priceType, t.image, t.active ? 1 : 0, t.featured ? 1 : 0, order,
   );
   return getTreatment(db, Number(info.lastInsertRowid))!;
 }
@@ -200,8 +227,8 @@ export function updateTreatment(db: DB, id: number, patch: Partial<TreatmentInpu
   if (!cur) return undefined;
   const t = { ...cur, ...patch };
   const slug = patch.name && patch.name !== cur.name ? uniqueSlug(db, 'treatments', slugify(t.name), id) : cur.slug;
-  db.prepare(`UPDATE treatments SET slug=?, name=?, category=?, description=?, benefits=?, duration=?, price=?, image=?, active=?, featured=?, updated_at=${NOW} WHERE id=?`)
-    .run(slug, t.name, t.category, t.description, JSON.stringify(t.benefits), t.duration, t.price, t.image, t.active ? 1 : 0, t.featured ? 1 : 0, id);
+  db.prepare(`UPDATE treatments SET slug=?, name=?, category=?, description=?, suitable_for=?, benefits=?, duration=?, show_duration=?, price=?, price_type=?, image=?, active=?, featured=?, updated_at=${NOW} WHERE id=?`)
+    .run(slug, t.name, t.category, t.description, t.suitableFor, JSON.stringify(t.benefits), t.duration, t.showDuration ? 1 : 0, t.price, t.priceType, t.image, t.active ? 1 : 0, t.featured ? 1 : 0, id);
   return getTreatment(db, id);
 }
 
@@ -330,14 +357,14 @@ export function getCustomer(db: DB, id: number): Customer | undefined {
 
 interface AppointmentRow {
   id: number; ref: string; customer_id: number; customer_name: string; phone: string; treatment_id: number;
-  treatment_name: string; duration: number; price: number; date: string; time: string; remarks: string | null;
+  treatment_name: string; duration: number; price: number; price_type: string; date: string; time: string; remarks: string | null;
   status: AppointmentStatus; admin_note: string | null; created_at: string; updated_at: string;
 }
 
 const toAppointment = (r: AppointmentRow): Appointment => ({
   id: r.id, ref: r.ref, customerId: r.customer_id, customerName: r.customer_name, phone: r.phone,
   treatmentId: r.treatment_id, treatmentName: r.treatment_name, duration: r.duration, price: r.price,
-  date: r.date, time: r.time, remarks: r.remarks, status: r.status, adminNote: r.admin_note,
+  priceType: r.price_type as PriceType, date: r.date, time: r.time, remarks: r.remarks, status: r.status, adminNote: r.admin_note,
   createdAt: r.created_at, updatedAt: r.updated_at,
 });
 
@@ -374,16 +401,16 @@ export function findConfirmedConflict(db: DB, date: string, time: string, durati
 
 export interface NewAppointment {
   clientRef: string | null; customerName: string; phone: string; treatmentId: number; treatmentName: string;
-  duration: number; price: number; date: string; time: string; remarks: string | null;
+  duration: number; price: number; priceType: PriceType; date: string; time: string; remarks: string | null;
 }
 
 export function insertAppointment(db: DB, a: NewAppointment): Appointment {
   return db.transaction(() => {
     const customerId = upsertCustomer(db, a.customerName, a.phone);
     const ref = uniqueRef(db, 'appointments', 'JB');
-    db.prepare(`INSERT INTO appointments (ref, client_ref, customer_id, customer_name, phone, treatment_id, treatment_name, duration, price, date, time, remarks)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-      ref, a.clientRef, customerId, a.customerName, a.phone, a.treatmentId, a.treatmentName, a.duration, a.price, a.date, a.time, a.remarks,
+    db.prepare(`INSERT INTO appointments (ref, client_ref, customer_id, customer_name, phone, treatment_id, treatment_name, duration, price, price_type, date, time, remarks)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      ref, a.clientRef, customerId, a.customerName, a.phone, a.treatmentId, a.treatmentName, a.duration, a.price, a.priceType, a.date, a.time, a.remarks,
     );
     return getAppointment(db, ref)!;
   })();

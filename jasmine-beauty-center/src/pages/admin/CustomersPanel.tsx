@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  APPOINTMENT_STATUS_LABEL, ORDER_STATUS_LABEL, formatDate, formatRM, formatTime, type Appointment, type Customer, type Order,
+  APPOINTMENT_STATUS_LABEL, ORDER_STATUS_LABEL, formatDate, formatPrice, formatRM, formatTime, type Appointment, type Customer, type Order,
 } from '../../../shared/types';
 import { Badge, ErrorState, Loading } from '../../components/States';
 import { api } from '../../lib/api';
@@ -70,7 +70,7 @@ function CustomerDetail({ id }: { id: number }) {
         <div className="table-wrap"><table className="table">
           <thead><tr><th>Date</th><th>Time</th><th>Treatment</th><th>Price</th><th>Status</th></tr></thead>
           <tbody>{appointments.map((a) => (
-            <tr key={a.id}><td>{formatDate(a.date)}</td><td>{formatTime(a.time)}</td><td>{a.treatmentName}</td><td>{formatRM(a.price)}</td>
+            <tr key={a.id}><td>{formatDate(a.date)}</td><td>{formatTime(a.time)}</td><td>{a.treatmentName}</td><td>{formatPrice(a.price, a.priceType)}</td>
               <td><Badge status={a.status} label={APPOINTMENT_STATUS_LABEL[a.status]} /></td></tr>
           ))}</tbody>
         </table></div>

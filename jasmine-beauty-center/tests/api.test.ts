@@ -34,13 +34,18 @@ before(async () => {
 });
 after(() => server.close());
 
-const treatmentId = () => (db.prepare("SELECT id FROM treatments WHERE slug = 'hot-stone-therapy'").get() as { id: number }).id;
+const treatmentId = () => (db.prepare("SELECT id FROM treatments WHERE slug = 'deep-cleansing-acne-facial'").get() as { id: number }).id;
 
 test('catalogue lists active treatments and five categories worth of data', async () => {
   const r = await call('GET', '/api/treatments');
   assert.equal(r.status, 200);
   assert.equal(new Set(r.body.map((t: { category: string }) => t.category)).size, 5);
   assert.equal(r.body.filter((t: { featured: boolean }) => t.featured).length, 3);
+  const bikini = r.body.find((t: { slug: string }) => t.slug === 'bikini-hair-removal');
+  assert.equal(bikini.price, 9800);
+  assert.equal(bikini.priceType, 'from');
+  const lash = r.body.find((t: { slug: string }) => t.slug === 'yy-mermaid-lash');
+  assert.equal(lash.priceType, 'enquire');
 });
 
 test('booking starts as pending and does not expose the phone number', async () => {
@@ -84,7 +89,7 @@ test('pending requests do not block a slot; approving blocks overlapping times; 
   const avail = await call('GET', `/api/availability?treatmentId=${treatmentId()}&date=${day}`);
   const slot = (t: string) => avail.body.slots.find((s: { time: string }) => s.time === t);
   assert.equal(slot('11:00').available, false);
-  assert.equal(slot('12:00').available, false); // 90-minute treatment from 11:00 runs to 12:30
+  assert.equal(slot('12:00').available, false); // 75-minute treatment from 11:00 runs to 12:15
   assert.equal(slot('12:30').available, true);
 
   const late = await call('POST', '/api/appointments', { treatmentId: treatmentId(), date: day, time: '12:00', customerName: 'Three', phone: '0123000003' });
@@ -150,10 +155,10 @@ test('admin routes require a valid session', async () => {
 
 test('admin changes show on the public site', async () => {
   const list = (await call('GET', '/api/admin/treatments', undefined, true)).body as { id: number; slug: string }[];
-  const t = list.find((x) => x.slug === 'microdermabrasion')!;
+  const t = list.find((x) => x.slug === 'collagen-rejuvenation')!;
   await call('PUT', `/api/admin/treatments/${t.id}`, { active: false, price: 20500 }, true);
   const pub = (await call('GET', '/api/treatments')).body as { slug: string }[];
-  assert.ok(!pub.some((x) => x.slug === 'microdermabrasion'));
+  assert.ok(!pub.some((x) => x.slug === 'collagen-rejuvenation'));
   const stats = (await call('GET', '/api/admin/dashboard', undefined, true)).body;
   assert.ok(stats.totalAppointments >= 4);
   const customers = (await call('GET', '/api/admin/customers', undefined, true)).body as { name: string; appointmentCount: number }[];

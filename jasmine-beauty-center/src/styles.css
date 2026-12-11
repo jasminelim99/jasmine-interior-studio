@@ -143,8 +143,8 @@ p { margin: 0; }
 /* ---------- Featured treatments ---------- */
 .feature-section { background: var(--ivory-soft); }
 .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(20px, 3vw, 40px); }
-.feature-card .img { aspect-ratio: 4 / 5; overflow: hidden; background: var(--champagne); }
-.feature-card img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.1s var(--ease); }
+.feature-card .img { aspect-ratio: 4 / 3; overflow: hidden; background: var(--champagne); }
+.feature-card img { width: 100%; height: 100%; object-fit: cover; object-position: 65% center; transition: transform 1.1s var(--ease); }
 .feature-card:hover img { transform: scale(1.04); }
 .feature-card .body { padding-top: 22px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .feature-card h3 { font-size: 27px; }
@@ -193,11 +193,14 @@ p { margin: 0; }
 .t-card .cat { margin-top: 22px; }
 .t-card h3 { font-size: 28px; margin: 8px 0 10px; }
 .t-card .desc { color: var(--taupe); font-size: 15px; }
+.t-card .suitable { font-size: 14px; margin-top: 12px; color: var(--taupe); }
+.t-card .suitable span { color: var(--chocolate); font-weight: 450; }
 .benefits { list-style: none; padding: 0; margin: 16px 0 0; font-size: 14px; }
 .benefits li { padding-left: 22px; position: relative; margin: 5px 0; }
 .benefits li::before { content: ''; position: absolute; left: 0; top: 0.8em; width: 12px; height: 1px; background: var(--gold); }
 .t-foot { margin-top: auto; padding-top: 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); }
-.t-card .t-foot { margin-top: 22px; }
+.t-card .t-foot { margin-top: auto; }
+.t-card > :nth-last-child(2) { margin-bottom: 22px; }
 .t-meta { font-size: 15px; }
 .t-meta span { color: var(--taupe); }
 
@@ -363,7 +366,7 @@ p { margin: 0; }
   .cat-grid { grid-auto-columns: 62%; }
   .feature-grid, .t-grid { grid-template-columns: 1fr; }
   .feature-grid .feature-card:nth-child(3) { display: block; }
-  .feature-card .img { aspect-ratio: 4 / 3.4; }
+  .feature-card .img { aspect-ratio: 4 / 3; }
   .p-grid { gap: 40px 14px; }
   .p-card h3 { font-size: 20px; }
   .p-card .desc, .p-card .benefits { display: none; }

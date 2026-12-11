@@ -1,109 +1,131 @@
-// DEMO CATALOGUE. Replace these entries with the Jasmine Beauty Center catalogue.
+// TREATMENT CATALOGUE, transcribed from the Jasmine Beauty Center catalogues
+// (Facial, Acne Treatment, Skin Rejuvenation, Hair Removal, Lash).
 // Seeded into an empty database on first start (or with `npm run seed`). After that,
-// treatments and products are managed from the admin dashboard.
+// treatments are managed from the admin dashboard.
+//
+// Where a catalogue gives no duration, `duration` is only an internal estimate used to plan
+// appointment slots and `showDuration` is false, so it is not shown to customers.
+// Please confirm these in Admin › Treatments.
 import type { Product, Settings, Treatment } from '../shared/types.js';
 
 type SeedTreatment = Omit<Treatment, 'id' | 'slug' | 'active'>;
 type SeedProduct = Omit<Product, 'id' | 'slug' | 'active'>;
 
+const t = (x: Partial<SeedTreatment> & Pick<SeedTreatment, 'name' | 'category' | 'price' | 'duration' | 'image'>): SeedTreatment => ({
+  description: '', suitableFor: '', benefits: [], showDuration: true, priceType: 'fixed', featured: false, ...x,
+});
+
+const HAIR_REMOVAL = {
+  description: 'Smooth, confident, hair-free skin.',
+  benefits: ['Gentle and safe', 'Long-lasting smoothness', 'Suitable for all skin types'],
+};
+
 export const SEED_TREATMENTS: SeedTreatment[] = [
-  // Facials
-  {
-    name: 'Signature Hydrating Facial', category: 'facial', featured: true,
-    description: 'A deeply nourishing facial that floods the skin with moisture for a soft, dewy glow.',
-    benefits: ['Restores lasting hydration', 'Calms dull, tired skin', 'Suitable for all skin types'],
-    duration: 75, price: 18800, image: '/images/t-hydrating-facial.jpg',
-  },
-  {
-    name: 'Deep Cleansing Facial', category: 'facial', featured: false,
-    description: 'Gentle extraction and purifying mask to clear congestion and refine pores.',
-    benefits: ['Clears blackheads and congestion', 'Refines the look of pores', 'Balances oily areas'],
-    duration: 60, price: 15800, image: '/images/t-deep-cleansing-facial.jpg',
-  },
-  {
-    name: 'Gold Radiance Facial', category: 'facial', featured: false,
-    description: 'A luminous treatment with a warming mask and lifting facial massage.',
-    benefits: ['Brightens uneven tone', 'Visibly firmer contours', 'Instant radiance before events'],
-    duration: 90, price: 26800, image: '/images/cat-facial.jpg',
-  },
-  // Skin rejuvenation
-  {
-    name: 'Collagen Lift Treatment', category: 'skin', featured: true,
-    description: 'Targeted lifting massage and collagen-boosting serums to restore firmness.',
-    benefits: ['Smooths fine lines', 'Improves firmness and elasticity', 'Relaxes facial tension'],
-    duration: 90, price: 32800, image: '/images/t-collagen-lift.jpg',
-  },
-  {
-    name: 'Brightening Enzyme Peel', category: 'skin', featured: false,
-    description: 'A gentle fruit-enzyme peel that lifts dullness and evens out skin tone.',
-    benefits: ['Fades the look of dark spots', 'Smoother texture', 'No downtime'],
-    duration: 45, price: 16800, image: '/images/t-brightening-peel.jpg',
-  },
-  {
-    name: 'Microdermabrasion', category: 'skin', featured: false,
-    description: 'Precise exfoliation that resurfaces the skin and helps serums absorb better.',
-    benefits: ['Refines rough texture', 'Softens acne marks over time', 'Fresh, even complexion'],
-    duration: 60, price: 19800, image: '/images/cat-skin.jpg',
-  },
-  // Body
-  {
-    name: 'Aromatherapy Massage', category: 'body', featured: false,
-    description: 'A full-body massage with warm essential oils to release tension and restore calm.',
-    benefits: ['Eases muscle tension', 'Promotes deep relaxation', 'Improves sleep quality'],
-    duration: 60, price: 16800, image: '/images/cat-body.jpg',
-  },
-  {
-    name: 'Hot Stone Therapy', category: 'body', featured: true,
-    description: 'Smooth heated stones melt away deep muscle tension for complete stillness.',
-    benefits: ['Relieves deep muscle knots', 'Improves circulation', 'Profoundly relaxing'],
-    duration: 90, price: 23800, image: '/images/t-hot-stone.jpg',
-  },
-  {
-    name: 'Body Polish & Wrap', category: 'body', featured: false,
-    description: 'Exfoliating salt polish followed by a nourishing wrap for silky-smooth skin.',
-    benefits: ['Removes dry, dull skin', 'Deeply moisturises', 'Leaves skin silky soft'],
-    duration: 75, price: 19800, image: '/images/t-body-polish.jpg',
-  },
-  // Eyes & brows
-  {
-    name: 'Eye Revival Treatment', category: 'eye-brow', featured: false,
-    description: 'A cooling eye treatment to refresh puffy, tired eyes.',
-    benefits: ['Reduces puffiness', 'Softens the look of dark circles', 'Hydrates delicate skin'],
-    duration: 30, price: 8800, image: '/images/cat-eye-brow.jpg',
-  },
-  {
-    name: 'Lash Lift & Tint', category: 'eye-brow', featured: false,
-    description: 'Natural lashes lifted and darkened for an open, wide-eyed look.',
-    benefits: ['Lasts 6 to 8 weeks', 'No extensions needed', 'Low-maintenance mornings'],
-    duration: 60, price: 13800, image: '/images/t-lash-lift.jpg',
-  },
-  {
-    name: 'Brow Shaping & Tint', category: 'eye-brow', featured: false,
-    description: 'Precise shaping and a soft tint to frame your face.',
-    benefits: ['Tailored to your face shape', 'Fuller-looking brows', 'Polished, natural finish'],
-    duration: 30, price: 6800, image: '/images/t-brow-shaping.jpg',
-  },
-  // Hands & feet
-  {
-    name: 'Signature Manicure', category: 'hand-foot', featured: false,
-    description: 'Nail shaping, cuticle care, hand massage and a classic polish.',
-    benefits: ['Neat, healthy nails', 'Softer hands', 'Long-lasting shine'],
-    duration: 45, price: 6800, image: '/images/cat-hand-foot.jpg',
-  },
-  {
-    name: 'Gel Manicure', category: 'hand-foot', featured: false,
-    description: 'Chip-resistant gel colour with careful cuticle and nail care.',
-    benefits: ['Lasts up to 3 weeks', 'High-gloss finish', 'Wide choice of colours'],
-    duration: 60, price: 9800, image: '/images/t-gel-manicure.jpg',
-  },
-  {
-    name: 'Spa Pedicure', category: 'hand-foot', featured: false,
-    description: 'Warm foot soak, exfoliation, massage and polish for soft, refreshed feet.',
-    benefits: ['Smooths rough heels', 'Relieves tired feet', 'Neat, polished toes'],
-    duration: 60, price: 9800, image: '/images/t-spa-pedicure.jpg',
-  },
+  // ---- Facial ----
+  t({
+    name: 'Basic Facial', category: 'facial', duration: 60, price: 12800, image: '/images/t-basic-facial.jpg',
+    description: 'A refreshing and balancing treatment designed to support a clean, healthy-looking complexion.',
+    suitableFor: 'A good option for customers looking for regular facial care and a refreshed, balanced feel.',
+    benefits: ['Deep cleanses pores', 'Removes impurities and excess oil', 'Refreshes and smooths skin'],
+  }),
+  t({
+    name: 'Hydration Facial', category: 'facial', duration: 75, price: 16800, image: '/images/t-hydration-facial.jpg', featured: true,
+    description: 'An intensive moisture-focused facial that helps replenish hydration and restore a plump, radiant-looking glow.',
+    suitableFor: 'Ideal for customers whose skin feels dry or dehydrated, or who want a softer, more hydrated-looking complexion.',
+    benefits: ['Deeply hydrates and locks in moisture', 'Improves skin elasticity and softness', 'Restores a healthy, glowing complexion'],
+  }),
+  t({
+    name: 'Acne Facial', category: 'facial', duration: 75, price: 18800, image: '/images/t-acne-facial.jpg',
+    description: 'A targeted facial treatment created to calm, purify and support the care of acne-prone skin.',
+    suitableFor: 'Customers with acne-prone skin who are looking for a focused skincare treatment.',
+    benefits: ['Helps reduce acne and inflammation', 'Balances oil production', 'Soothes and supports clearer skin'],
+  }),
+
+  // ---- Acne Treatment ----
+  t({
+    name: 'Deep Cleansing Acne Facial', category: 'acne', duration: 75, price: 16800, image: '/images/t-deep-cleansing-acne.jpg',
+    description: 'A deep-cleansing facial to remove excess oil, impurities and build-up, helping to keep pores clean and the skin refreshed.',
+    suitableFor: 'Ideal for oily, acne-prone or congested skin that needs a thorough cleanse and pore care.',
+    benefits: ['Unclogs and cleanses pores', 'Removes excess oil and impurities', 'Helps prevent breakouts', 'Leaves the skin clean, fresh and balanced'],
+  }),
+  t({
+    // Catalogue: approx. 60–75 minutes. Booked as 75 so the longer session always fits.
+    name: 'Acne Extraction Treatment', category: 'acne', duration: 75, price: 18800, image: '/images/t-acne-extraction.jpg',
+    description: 'A focused extraction treatment performed by a trained therapist to safely remove blackheads, whiteheads and congested pores.',
+    suitableFor: 'Ideal for skin with blackheads, whiteheads, clogged pores and recurrent breakouts.',
+    benefits: ['Removes pore congestion and buildup', 'Helps prevent future breakouts', 'Improves skin clarity and smoothness', 'Leaves the skin cleaner, fresher and healthier'],
+  }),
+  t({
+    name: 'Blue LED Acne Care', category: 'acne', duration: 60, price: 19800, image: '/images/t-blue-led.jpg', featured: true,
+    description: 'A light-based skincare treatment using Blue LED technology to support acne care, help reduce acne-causing bacteria and promote clearer skin.',
+    suitableFor: 'Ideal for acne-prone, oily or sensitive skin that needs gentle and effective acne care.',
+    benefits: ['Helps reduce acne-causing bacteria', 'Calms visible redness and inflammation', 'Supports clearer and healthier-looking skin', 'Gentle, non-invasive and comfortable'],
+  }),
+  t({
+    name: 'Calming & Soothing Facial', category: 'acne', duration: 75, price: 16800, image: '/images/t-calming-soothing.jpg',
+    description: 'A gentle facial to calm, soothe and replenish moisture, helping to reduce visible redness and discomfort while supporting a healthier skin barrier.',
+    suitableFor: 'Ideal for sensitive, irritated or acne-prone skin, especially after extraction or during breakout periods.',
+    benefits: ['Soothes and calms irritated skin', 'Helps reduce visible redness and inflammation', 'Replenishes moisture and restores skin comfort', 'Supports a stronger and healthier skin barrier'],
+  }),
+  t({
+    name: 'Post-Acne Marks Treatment', category: 'acne', duration: 75, price: 19800, image: '/images/t-post-acne-marks.jpg',
+    description: 'A targeted treatment to improve the appearance of post-acne marks (such as dark spots and uneven skin tone), helping to brighten and smooth the skin for a clearer, more even complexion.',
+    suitableFor: 'Ideal for skin with post-acne marks, dark spots, acne redness or uneven skin tone.',
+    benefits: ['Helps fade post-acne marks and dark spots', 'Evens out skin tone and improves skin clarity', 'Supports a brighter, more radiant complexion', 'Helps refine skin texture for smoother-looking skin'],
+  }),
+  t({
+    name: 'Back Acne Treatment', category: 'acne', duration: 75, price: 20800, image: '/images/t-back-acne.jpg',
+    description: 'A targeted back care treatment to deep-cleanse, exfoliate and purify congested pores, helping to reduce back acne, control excess oil and improve overall skin texture.',
+    suitableFor: 'Ideal for back acne (bacne), clogged pores, excess oil, rough or uneven skin on the back, shoulders and upper body.',
+    benefits: ['Deep-cleanses pores and removes impurities', 'Helps reduce and prevent back acne', 'Controls excess oil and reduces inflammation', 'Smooths skin texture for a clearer, healthier back'],
+  }),
+
+  // ---- Skin Rejuvenation (catalogue gives no durations) ----
+  t({ name: 'Skin Booster', category: 'skin', duration: 60, showDuration: false, price: 39900, image: '/images/t-skin-booster.jpg',
+    description: 'Deep hydration for plump, dewy and healthy skin.' }),
+  t({ name: 'Collagen Rejuvenation', category: 'skin', duration: 60, showDuration: false, price: 49900, image: '/images/t-collagen.jpg',
+    description: 'Boosts skin elasticity and firmness.' }),
+  t({ name: 'Brightening & Glow', category: 'skin', duration: 60, showDuration: false, price: 39900, image: '/images/t-brightening.jpg',
+    description: 'Improves dullness and evens skin tone.' }),
+  t({ name: 'Pore & Texture Refining', category: 'skin', duration: 60, showDuration: false, price: 39900, image: '/images/t-pore-texture.jpg',
+    description: 'Smoother, more refined skin texture.' }),
+
+  // ---- Hair Removal (catalogue gives no durations) ----
+  t({ name: 'Underarm Hair Removal', category: 'hair-removal', duration: 30, showDuration: false, price: 6800, image: '/images/t-underarm.jpg', ...HAIR_REMOVAL }),
+  t({ name: 'Arms Hair Removal', category: 'hair-removal', duration: 45, showDuration: false, price: 6800, image: '/images/t-arms.jpg', ...HAIR_REMOVAL }),
+  t({ name: 'Legs Hair Removal', category: 'hair-removal', duration: 60, showDuration: false, price: 6800, image: '/images/t-legs.jpg', ...HAIR_REMOVAL }),
+  t({ name: 'Bikini Hair Removal', category: 'hair-removal', duration: 45, showDuration: false, price: 9800, priceType: 'from', image: '/images/t-bikini.jpg', ...HAIR_REMOVAL }),
+
+  // ---- Lash (catalogue gives no prices or durations for lash styles) ----
+  t({
+    name: 'YY Mermaid Lash', category: 'lash', duration: 120, showDuration: false, price: 0, priceType: 'enquire', image: '/images/t-yy-mermaid.jpg', featured: true,
+    description: 'Light and lively with clearly defined lashes, for bright, dewy-looking eyes.',
+    benefits: ['Light and natural', 'Makes the eyes look bigger', 'Fresh and lively'],
+  }),
+  t({
+    name: 'Fairy Lash', category: 'lash', duration: 120, showDuration: false, price: 0, priceType: 'enquire', image: '/images/t-fairy.jpg',
+    description: 'Light and dreamy with soft, defined layers, for a gentle, ethereal eye look.',
+    benefits: ['Dreamy and lively', 'Soft, defined layers', 'Gentle and natural'],
+  }),
+  t({
+    name: 'Shan Ye Cao Lash', category: 'lash', duration: 120, showDuration: false, price: 0, priceType: 'enquire', image: '/images/t-shan-ye-cao.jpg',
+    description: 'Naturally fluffy and softly eye-enlarging, for a fresh, natural look.',
+    benefits: ['Naturally fluffy', 'Softly enlarges the eyes', 'Fresh and natural'],
+  }),
+  t({
+    name: 'Light Thai Lash', category: 'lash', duration: 120, showDuration: false, price: 0, priceType: 'enquire', image: '/images/t-light-thai.jpg',
+    description: 'Naturally striking with a refined eyeliner effect, for deep, expressive eyes.',
+    benefits: ['Refined eyeliner effect', 'Deep, expressive eyes', 'Naturally elegant'],
+  }),
+  t({ name: 'Lash Tint (Only)', category: 'lash', duration: 30, showDuration: false, price: 5800, image: '/images/cat-lash.jpg',
+    description: 'Enhances your natural lash colour.' }),
+  t({ name: 'Lash Remover', category: 'lash', duration: 30, showDuration: false, price: 3000, image: '/images/cat-lash.jpg',
+    description: 'Safe and gentle removal of lash extensions.' }),
+  t({ name: 'Lash Refill', category: 'lash', duration: 60, showDuration: false, price: 3000, image: '/images/cat-lash.jpg',
+    description: 'Maintains a fuller, longer-lasting look.', suitableFor: 'Within 2–3 weeks of your lash appointment.' }),
 ];
 
+// DEMO PRODUCTS: replace with the Jasmine Beauty Center product catalogue.
 export const SEED_PRODUCTS: SeedProduct[] = [
   {
     name: 'Gentle Cream Cleanser', category: 'cleanse', featured: true, available: true,
@@ -157,7 +179,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
 
 const day = (open: string, close: string) => ({ closed: false, open, close });
 
-// Placeholder business details: edit them in Admin › Settings.
+// Location and phone are from the catalogues. Opening hours are placeholders:
+// edit them, and add social links, in Admin › Settings.
 export const DEFAULT_SETTINGS: Settings = {
   hours: [
     day('10:00', '18:00'), // Sunday
@@ -175,12 +198,12 @@ export const DEFAULT_SETTINGS: Settings = {
   heroImage: '/images/hero-model.jpg',
   business: {
     name: 'Jasmine Beauty Center',
-    address: 'Lot 12, Jalan Bunga Melur, 47301 Petaling Jaya, Selangor',
+    address: 'Miri, Sarawak',
     phone: '012-345 6789',
     whatsapp: '60123456789',
-    email: 'hello@jasminebeauty.my',
-    instagram: 'https://instagram.com/',
-    facebook: 'https://facebook.com/',
-    mapsQuery: 'Petaling Jaya, Selangor',
+    email: '',
+    instagram: '',
+    facebook: '',
+    mapsQuery: 'Miri, Sarawak',
   },
 };

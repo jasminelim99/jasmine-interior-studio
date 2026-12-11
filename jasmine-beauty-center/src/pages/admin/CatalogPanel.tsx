@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import {
-  PRODUCT_CATEGORIES, TREATMENT_CATEGORIES, formatDuration, formatRM, type Product, type Treatment,
+  PRODUCT_CATEGORIES, TREATMENT_CATEGORIES, formatDuration, formatPrice, formatRM, type PriceType, type Product, type Treatment,
 } from '../../../shared/types';
 import { ErrorState, Loading } from '../../components/States';
 import { ApiError, api } from '../../lib/api';
@@ -14,6 +14,7 @@ interface Draft {
   id?: number;
   name: string; category: string; description: string; benefits: string; price: string; image: string;
   duration: string; size: string; active: boolean; featured: boolean; available: boolean;
+  suitableFor: string; priceType: PriceType; showDuration: boolean;
 }
 
 const toDraft = (it: Item | null, kind: Kind): Draft => ({
@@ -29,6 +30,9 @@ const toDraft = (it: Item | null, kind: Kind): Draft => ({
   active: it?.active ?? true,
   featured: it?.featured ?? false,
   available: it && 'available' in it ? it.available : true,
+  suitableFor: it && 'suitableFor' in it ? it.suitableFor : '',
+  priceType: it && 'priceType' in it ? it.priceType : 'fixed',
+  showDuration: it && 'showDuration' in it ? it.showDuration : true,
 });
 
 export function CatalogPanel({ kind }: { kind: Kind }) {
@@ -79,8 +83,8 @@ export function CatalogPanel({ kind }: { kind: Kind }) {
                 <td><img src={it.image} alt="" /></td>
                 <td>{it.name}</td>
                 <td>{catName(it.category)}</td>
-                <td>{'duration' in it ? formatDuration(it.duration) : it.size}</td>
-                <td>{formatRM(it.price)}</td>
+                <td>{'duration' in it ? <>{formatDuration(it.duration)}{!it.showDuration && <span className="muted"> (hidden)</span>}</> : it.size}</td>
+                <td>{'priceType' in it ? formatPrice(it.price, it.priceType) : formatRM(it.price)}</td>
                 {'available' in it && (
                   <td><label className="toggle"><input type="checkbox" checked={it.available} onChange={(e) => patch(it, { available: e.target.checked })} />{it.available ? 'Yes' : 'Sold out'}</label></td>
                 )}
@@ -116,7 +120,13 @@ function Editor({ kind, draft: initial, cats, onClose, onSaved }: {
       benefits: d.benefits.split('\n').map((b) => b.trim()).filter(Boolean),
       price: d.price.trim() === '' || Number.isNaN(price) ? -1 : price, active: d.active, featured: d.featured,
     };
-    if (isT) body.duration = Number(d.duration);
+    if (isT) {
+      body.duration = Number(d.duration);
+      body.suitableFor = d.suitableFor;
+      body.priceType = d.priceType;
+      body.showDuration = d.showDuration;
+      if (d.priceType === 'enquire' && d.price.trim() === '') body.price = 0;
+    }
     else { body.size = d.size; body.available = d.available; }
     setBusy(true);
     setFormError(null);
@@ -145,6 +155,16 @@ function Editor({ kind, draft: initial, cats, onClose, onSaved }: {
             {cats.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
           </select>{fe('category')}
         </div>
+        {isT && (
+          <div className={cls('priceType')}>
+            <label htmlFor="e-ptype">Price shown as</label>
+            <select id="e-ptype" value={d.priceType} onChange={(e) => set('priceType', e.target.value as PriceType)}>
+              <option value="fixed">Fixed price (RM 128)</option>
+              <option value="from">Starting price (From RM 98)</option>
+              <option value="enquire">Price on consultation</option>
+            </select>{fe('priceType')}
+          </div>
+        )}
         <div className="two-col">
           <div className={cls('price')}><label htmlFor="e-price">Price (RM)</label><input id="e-price" inputMode="decimal" value={d.price} onChange={(e) => set('price', e.target.value)} />{fe('price')}</div>
           {isT ? (
@@ -154,11 +174,15 @@ function Editor({ kind, draft: initial, cats, onClose, onSaved }: {
           )}
         </div>
         <div className={cls('description')}><label htmlFor="e-desc">Description</label><textarea id="e-desc" value={d.description} onChange={(e) => set('description', e.target.value)} maxLength={400} />{fe('description')}</div>
+        {isT && (
+          <div className={cls('suitableFor')}><label htmlFor="e-suit">Suitable for (optional)</label><textarea id="e-suit" value={d.suitableFor} onChange={(e) => set('suitableFor', e.target.value)} maxLength={300} />{fe('suitableFor')}</div>
+        )}
         <div className={cls('benefits')}><label htmlFor="e-ben">Benefits (one per line)</label><textarea id="e-ben" value={d.benefits} onChange={(e) => set('benefits', e.target.value)} />{fe('benefits')}</div>
         <ImageField id="e-img" value={d.image} onChange={(v) => set('image', v)} error={fields.image} />
         <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', marginBottom: 12 }}>
           <label className="toggle"><input type="checkbox" checked={d.active} onChange={(e) => set('active', e.target.checked)} />{isT ? 'Enabled' : 'Visible in shop'}</label>
           <label className="toggle"><input type="checkbox" checked={d.featured} onChange={(e) => set('featured', e.target.checked)} />Featured</label>
+          {isT && <label className="toggle"><input type="checkbox" checked={d.showDuration} onChange={(e) => set('showDuration', e.target.checked)} />Show duration on website</label>}
           {!isT && <label className="toggle"><input type="checkbox" checked={d.available} onChange={(e) => set('available', e.target.checked)} />In stock</label>}
         </div>
         <div className="editor-actions">

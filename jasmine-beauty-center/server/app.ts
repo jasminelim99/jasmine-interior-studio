@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  APPOINTMENT_STATUSES, DAY_NAMES, DELIVERY_FEE, MAX_QTY_PER_LINE, ORDER_STATUSES, PRODUCT_CATEGORIES, TREATMENT_CATEGORIES,
+  APPOINTMENT_STATUSES, DAY_NAMES, PRICE_TYPES, DELIVERY_FEE, MAX_QTY_PER_LINE, ORDER_STATUSES, PRODUCT_CATEGORIES, TREATMENT_CATEGORIES,
   addDays, dayOfWeek, firstName, generateSlots, isValidDate, isValidPhone, normalisePhone, nowAtCenter, overlaps, toMinutes,
   type Appointment, type AppointmentStatus, type Availability, type Order, type OrderItem, type OrderStatus,
   type PublicAppointment, type PublicOrder, type Settings, type SiteInfo, type Treatment,
@@ -50,7 +50,7 @@ export function computeAvailability(db: DB, treatment: Treatment, date: string, 
 }
 
 const publicAppointment = (a: Appointment): PublicAppointment => ({
-  ref: a.ref, firstName: firstName(a.customerName), treatmentName: a.treatmentName, duration: a.duration, price: a.price,
+  ref: a.ref, firstName: firstName(a.customerName), treatmentName: a.treatmentName, duration: a.duration, price: a.price, priceType: a.priceType,
   date: a.date, time: a.time, status: a.status, createdAt: a.createdAt,
 });
 
@@ -155,7 +155,7 @@ export function createApp(opts: AppOptions) {
 
     const appt = store.insertAppointment(db, {
       clientRef, customerName, phone, treatmentId: treatment!.id, treatmentName: treatment!.name,
-      duration: treatment!.duration, price: treatment!.price, date, time, remarks: remarks || null,
+      duration: treatment!.duration, price: treatment!.price, priceType: treatment!.priceType, date, time, remarks: remarks || null,
     });
     res.status(201).json(publicAppointment(appt));
   });
@@ -444,6 +444,17 @@ function parseTreatment(body: unknown, partial: boolean): Partial<store.Treatmen
     const d = Number(b.duration);
     if (!Number.isInteger(d) || d < 10 || d > 480) fields.duration = 'Duration must be 10–480 minutes.';
     out.duration = d;
+  }
+  if (!partial || b.suitableFor !== undefined) {
+    const v = str(b.suitableFor);
+    if (v.length > 300) fields.suitableFor = 'Please keep this under 300 characters.';
+    out.suitableFor = v;
+  }
+  if (!partial || b.showDuration !== undefined) out.showDuration = b.showDuration !== false;
+  if (!partial || b.priceType !== undefined) {
+    const pt = b.priceType ?? 'fixed';
+    if (!PRICE_TYPES.includes(pt as never)) fields.priceType = 'Choose how the price is shown.';
+    out.priceType = pt;
   }
   if (Object.keys(fields).length) throw new HttpError(400, 'Please check the highlighted fields.', fields);
   return out as Partial<store.TreatmentInput>;

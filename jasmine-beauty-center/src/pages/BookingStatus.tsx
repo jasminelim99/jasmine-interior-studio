@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { APPOINTMENT_STATUS_LABEL, formatDate, formatDuration, formatRM, formatTime, type PublicAppointment } from '../../shared/types';
+import { APPOINTMENT_STATUS_LABEL, formatDate, formatPrice, formatTime, type PublicAppointment } from '../../shared/types';
 import { Badge, ErrorState, Loading } from '../components/States';
 import { api } from '../lib/api';
 import { useSite } from '../lib/site';
@@ -37,8 +37,8 @@ export function BookingStatus() {
         <div className="row"><span>Name</span><span>{a.firstName}</span></div>
         <div className="row"><span>Treatment</span><span>{a.treatmentName}</span></div>
         <div className="row"><span>Date</span><span>{formatDate(a.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
-        <div className="row"><span>Time</span><span>{formatTime(a.time)} · {formatDuration(a.duration)}</span></div>
-        <div className="row"><span>Price</span><span>{formatRM(a.price)}</span></div>
+        <div className="row"><span>Time</span><span>{formatTime(a.time)}</span></div>
+        <div className="row"><span>Price</span><span>{formatPrice(a.price, a.priceType)}</span></div>
       </div>
       <p className="muted" style={{ marginTop: 24, fontSize: 14 }}>Save this page to check your status later.</p>
       <div className="hero-ctas" style={{ justifyContent: 'center' }}>

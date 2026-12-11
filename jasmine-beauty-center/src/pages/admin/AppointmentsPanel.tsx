@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  APPOINTMENT_STATUSES, APPOINTMENT_STATUS_LABEL, formatDate, formatDuration, formatRM, formatTime,
+  APPOINTMENT_STATUSES, APPOINTMENT_STATUS_LABEL, formatDate, formatDuration, formatPrice, formatTime,
   type Appointment, type AppointmentStatus,
 } from '../../../shared/types';
 import { Badge, ErrorState, Loading } from '../../components/States';
@@ -78,7 +78,7 @@ export function AppointmentsPanel() {
                 </div>
                 <div>
                   <h3>{a.customerName} · <a href={`tel:${a.phone.replace(/[^\d+]/g, '')}`}>{a.phone}</a></h3>
-                  <p className="sub">{a.treatmentName} · {formatDuration(a.duration)} · {formatRM(a.price)} · {a.ref}</p>
+                  <p className="sub">{a.treatmentName} · {formatDuration(a.duration)} · {formatPrice(a.price, a.priceType)} · {a.ref}</p>
                   {a.remarks && <p className="remarks">{a.remarks}</p>}
                   {a.adminNote && <p className="sub" style={{ marginTop: 6 }}>Note: {a.adminNote}</p>}
                 </div>
