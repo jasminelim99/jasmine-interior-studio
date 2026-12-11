@@ -1,0 +1,80 @@
+.admin { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; background: var(--ivory-soft); }
+.admin-side { background: var(--ivory); border-right: 1px solid var(--line); padding: 28px 20px; display: flex; flex-direction: column; gap: 32px; position: sticky; top: 0; height: 100vh; }
+.admin-side nav { display: flex; flex-direction: column; gap: 2px; }
+.admin-side nav a { padding: 10px 14px; font-size: 15px; border-radius: 2px; }
+.admin-side nav a:hover { background: var(--champagne); }
+.admin-side nav a.active { background: var(--chocolate); color: var(--ivory); }
+.admin-logout { margin-top: auto; background: none; border: 1px solid var(--line-strong); padding: 10px; font-size: 14px; }
+.admin-main { padding: 36px clamp(20px, 3vw, 48px) 80px; min-width: 0; }
+.admin-main h1 { font-size: 40px; margin-bottom: 6px; }
+.admin-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+.admin-login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.admin-login form { width: 100%; max-width: 400px; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 36px; }
+.stat { background: var(--ivory); border: 1px solid var(--line); padding: 20px 22px; }
+.stat .n { font-family: var(--serif); font-size: 44px; line-height: 1.1; }
+.stat .l { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--taupe); }
+.stat.hl { border-color: var(--gold); background: #FBF4E8; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tabs .pill { padding: 7px 16px; }
+.tabs .count { opacity: 0.7; margin-left: 4px; }
+
+.cards { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--ivory); border: 1px solid var(--line); padding: 18px 22px; }
+.card-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.card h3 { font-family: var(--sans); font-size: 17px; font-weight: 450; }
+.card .sub { font-size: 14px; color: var(--taupe); }
+.card .when { font-family: var(--serif); font-size: 24px; line-height: 1.1; }
+.card-grid { display: grid; grid-template-columns: 170px 1fr auto; gap: 20px; align-items: center; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+.card .remarks { font-size: 14px; margin-top: 8px; padding: 8px 12px; background: var(--ivory-soft); border-left: 2px solid var(--gold); }
+.items { font-size: 14px; margin: 10px 0 0; padding: 0; list-style: none; }
+.btn-ghost { background: none; border: 1px solid var(--line-strong); color: var(--chocolate); }
+.btn-ghost:hover { background: var(--champagne); border-color: var(--champagne); color: var(--chocolate); }
+.btn-danger { background: none; border-color: var(--danger); color: var(--danger); }
+.btn-danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+.input-sm { border: 1px solid var(--line-strong); background: var(--ivory-soft); padding: 8px 10px; font-size: 14px; }
+
+.table { width: 100%; border-collapse: collapse; background: var(--ivory); border: 1px solid var(--line); font-size: 14px; }
+.table th { text-align: left; font-weight: 450; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--taupe); padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.table td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table tr:last-child td { border-bottom: 0; }
+.table img { width: 52px; height: 52px; object-fit: cover; background: var(--champagne); }
+.table .off { opacity: 0.5; }
+.table-wrap { overflow-x: auto; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.toggle input { width: 18px; height: 18px; accent-color: var(--chocolate); }
+
+.editor { position: fixed; inset: 0; background: rgba(73, 57, 47, 0.35); z-index: 90; display: flex; justify-content: flex-end; }
+.editor form { width: min(560px, 100%); height: 100%; overflow-y: auto; background: var(--ivory); padding: 32px; }
+.editor h2 { font-size: 32px; margin-bottom: 24px; }
+.img-field { display: flex; gap: 16px; align-items: center; }
+.img-field img { width: 96px; height: 96px; object-fit: cover; background: var(--champagne); }
+.editor-actions { display: flex; gap: 10px; position: sticky; bottom: -32px; background: var(--ivory); padding: 18px 0; border-top: 1px solid var(--line); margin-top: 12px; }
+
+.hours-grid { display: grid; grid-template-columns: 110px 90px 1fr 1fr; gap: 10px 14px; align-items: center; max-width: 560px; }
+.date-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.date-chip { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--line-strong); padding: 5px 6px 5px 12px; font-size: 14px; background: var(--ivory); }
+.date-chip button { background: none; border: 0; padding: 0 6px; font-size: 16px; }
+.settings-section { background: var(--ivory); border: 1px solid var(--line); padding: 24px 26px; margin-bottom: 18px; }
+.settings-section h2 { font-size: 26px; margin-bottom: 18px; }
+.saved { color: var(--ok); font-size: 14px; }
+.activity { list-style: none; margin: 0; padding: 0; background: var(--ivory); border: 1px solid var(--line); }
+.activity li { display: grid; grid-template-columns: 110px 1fr auto; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--line); align-items: center; font-size: 14px; }
+.activity li:last-child { border-bottom: 0; }
+.kind { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--taupe); }
+
+@media (max-width: 860px) {
+  .admin { grid-template-columns: 1fr; }
+  .admin-side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; }
+  .admin-side nav { flex-direction: row; overflow-x: auto; width: 100%; order: 3; }
+  .admin-side nav a { white-space: nowrap; }
+  .admin-logout { margin: 0 0 0 auto; }
+  .card-grid { grid-template-columns: 1fr; }
+  .card-actions { justify-content: flex-start; }
+  .hours-grid { grid-template-columns: 90px 70px 1fr 1fr; }
+  .activity li { grid-template-columns: 1fr auto; }
+  .activity li .kind { grid-column: 1 / -1; }
+}
