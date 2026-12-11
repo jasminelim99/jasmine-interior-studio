@@ -12,17 +12,16 @@ export type CategorySlug =
 export interface Category {
   slug: CategorySlug;
   name: string;
-  blurb: string;
 }
 
 export const CATEGORIES: Category[] = [
-  { slug: 'signature-cakes', name: 'Signature Cakes', blurb: 'Layered gâteaux, by the slice or whole.' },
-  { slug: 'tiramisu', name: 'Tiramisu', blurb: 'Mascarpone, espresso and cocoa, built by hand.' },
-  { slug: 'cheesecake', name: 'Cheesecake', blurb: 'From burnt Basque to silky New York.' },
-  { slug: 'pastries', name: 'Pastries', blurb: 'Croissants, macarons and French tarts.' },
-  { slug: 'waffles', name: 'Waffles', blurb: 'Crisp Belgian waffles, made to order.' },
-  { slug: 'ice-cream', name: 'Ice Cream', blurb: 'Small-batch gelato and sorbet.' },
-  { slug: 'beverages', name: 'Beverages', blurb: 'Coffee, matcha, chocolate and tea.' },
+  { slug: 'signature-cakes', name: 'Signature Cakes' },
+  { slug: 'tiramisu', name: 'Tiramisu' },
+  { slug: 'cheesecake', name: 'Cheesecake' },
+  { slug: 'pastries', name: 'Pastries' },
+  { slug: 'waffles', name: 'Waffles' },
+  { slug: 'ice-cream', name: 'Ice Cream' },
+  { slug: 'beverages', name: 'Beverages' },
 ];
 
 export interface OptionChoice {

@@ -5,6 +5,7 @@ import { OptionsText } from '../components/OptionsText';
 import { Spinner } from '../components/States';
 import { ApiError, api } from '../lib/api';
 import { useLiveCart } from '../lib/cart';
+import { rememberOrder } from '../lib/recentOrders';
 
 interface FormState {
   customerName: string;
@@ -71,6 +72,7 @@ export function Checkout() {
         instructions: form.instructions.trim() || undefined,
         items: cart.lines.map((l) => ({ productId: l.productId, quantity: l.quantity, options: l.options })),
       });
+      rememberOrder(order.orderNumber);
       setPlaced(true);
       cart.clear();
       navigate(`/order/${order.orderNumber}`, { replace: true, state: { order } });
@@ -128,7 +130,7 @@ export function Checkout() {
                   />
                   <span>
                     <strong>{t === 'pickup' ? 'Pickup' : 'Delivery'}</strong>
-                    <small>{t === 'pickup' ? 'Collect at the café · Free' : `To your door · ${formatRM(DELIVERY_FEE)}`}</small>
+                    <small>{t === 'pickup' ? 'Free' : formatRM(DELIVERY_FEE)}</small>
                   </span>
                 </label>
               ))}
@@ -152,7 +154,7 @@ export function Checkout() {
               <label className="visually-hidden" htmlFor="f-instructions">Special instructions</label>
               <textarea
                 {...fieldProps('instructions')} className="input" rows={3} maxLength={500}
-                placeholder="E.g. birthday message on the cake, allergies, preferred pickup time"
+                placeholder="Cake message, allergies, pickup time"
                 value={form.instructions} onChange={(e) => update('instructions', e.target.value)}
               />
               <p className="field__hint">{form.instructions.length}/500</p>
@@ -165,13 +167,13 @@ export function Checkout() {
           <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={submitting || cart.hasIssues}>
             {submitting ? 'Placing your order…' : `Place Order · ${formatRM(total)}`}
           </button>
-          <p className="field__hint center">Payment is collected on pickup or delivery. No card details needed.</p>
+          <p className="field__hint center">Pay on pickup or delivery.</p>
         </form>
 
         <aside className="summary-card" aria-label="Order summary">
           <h2 className="summary-card__title">Order summary</h2>
           {cart.hasIssues && (
-            <p className="notice notice--warn">Some items are sold out. <Link to="/cart">Review your cart</Link>.</p>
+            <p className="notice notice--warn">Some items are sold out. <Link to="/cart">Edit cart</Link></p>
           )}
           <ul className="summary-lines">
             {cart.lines.map((l) => (

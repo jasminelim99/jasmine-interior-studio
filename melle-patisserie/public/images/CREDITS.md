@@ -38,3 +38,6 @@ photographers can be credited or images replaced with MELLE's own shoots later.
 | hot-chocolate.jpg | photo-1542990253-0d0f5be5f0ed |
 | earl-grey-tea.jpg | photo-1544787219-7f47ccb76574 |
 | iced-lemon-tea.jpg | photo-1556679343-c7306c1976bc |
+
+Category cut-outs in `cutouts/` were made from raspberry-pistachio-cake, butter-croissant,
+belgian-waffle, salted-caramel-gelato and earl-grey-tea using background removal.

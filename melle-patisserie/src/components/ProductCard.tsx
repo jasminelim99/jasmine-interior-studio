@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import { defaultOptions, formatRM, type Product } from '../../shared/types';
 import { useCart } from '../lib/cart';
+import { PlusIcon } from './Icons';
 
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
-  const hasOptions = product.options.length > 0;
   const href = `/menu/${product.slug}`;
 
   return (
@@ -18,21 +18,19 @@ export function ProductCard({ product }: { product: Product }) {
           <Link to={href}>{product.name}</Link>
         </h3>
         <p className="product-card__desc">{product.description}</p>
-        <div className="product-card__footer">
-          <p className="product-card__price">
-            {hasOptions && <span className="product-card__from">from </span>}
-            {formatRM(product.price)}
-          </p>
-          <button
-            type="button"
-            className="btn btn--primary btn--sm"
-            disabled={!product.available}
-            onClick={() => add(product, defaultOptions(product))}
-            aria-label={product.available ? `Add ${product.name} to cart` : `${product.name} is sold out`}
-          >
-            {product.available ? 'Add to Cart' : 'Sold Out'}
-          </button>
-        </div>
+        <p className="product-card__price">
+          {product.options.length > 0 && <span className="product-card__from">from</span>}
+          {formatRM(product.price)}
+        </p>
+        <button
+          type="button"
+          className="btn btn--primary btn--sm btn--block"
+          disabled={!product.available}
+          onClick={() => add(product, defaultOptions(product))}
+          aria-label={product.available ? `Add ${product.name} to cart` : `${product.name} is sold out`}
+        >
+          {product.available ? <>Add to Cart <PlusIcon /></> : 'Sold Out'}
+        </button>
       </div>
     </article>
   );

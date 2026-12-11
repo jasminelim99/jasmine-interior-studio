@@ -55,6 +55,9 @@ tests/               API tests (node:test) and Playwright end-to-end journey
 - Order numbers look like `ML-261211-HCJEW` (date + 5 unambiguous random characters,
   unique in the database).
 - No payment gateway: payment is collected on pickup/delivery (demo scope).
+- Header search (magnifier icon) shows live matches; Enter opens `/menu?q=…`.
+- The account icon opens **Track your order** (`/track`): look up an order number, or pick
+  one of the last five orders placed on that device. There are no customer accounts.
 
 ## Managing the menu
 
@@ -62,6 +65,7 @@ tests/               API tests (node:test) and Playwright end-to-end journey
   (upload or https URL), options, “Signature” flag, and Available / Sold out toggle.
 - **Options format** in the admin form, one group per line:
   `Size: Slice | 6" Whole cake +100 | 8" Whole cake +150`
+- Keep descriptions to one short sentence; cards show two lines at most.
 - **Reset to the seed catalogue:** edit `server/catalog.ts`, then `npm run seed`
   (replaces products; orders are kept).
 
@@ -84,7 +88,7 @@ tests/               API tests (node:test) and Playwright end-to-end journey
 ```bash
 npm test                         # 17 API tests against an in-memory database
 npm run build && npm start &     # then, with Playwright installed:
-npm run test:e2e                 # full journey on desktop (1440), iPad (820), mobile (390)
+npm run test:e2e                 # full journey + search + order tracking on desktop (1440), iPad (820), mobile (390)
 ```
 
 The e2e suite walks Home → Menu → Product Details → quantity/options → Cart → Checkout →

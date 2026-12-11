@@ -4,7 +4,10 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import '@fontsource/cormorant-garamond/400.css';
 import '@fontsource/cormorant-garamond/500.css';
 import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/700.css';
 import '@fontsource/cormorant-garamond/400-italic.css';
+import '@fontsource/cormorant-garamond/500-italic.css';
+import '@fontsource/cormorant-garamond/600-italic.css';
 import '@fontsource-variable/jost';
 import './styles.css';
 import { Layout } from './components/Layout';
@@ -16,6 +19,7 @@ import { Menu } from './pages/Menu';
 import { NotFound } from './pages/NotFound';
 import { OrderConfirmation } from './pages/OrderConfirmation';
 import { ProductDetail } from './pages/ProductDetail';
+import { TrackOrder } from './pages/TrackOrder';
 import { AdminApp } from './pages/admin/AdminApp';
 
 createRoot(document.getElementById('root')!).render(
@@ -30,6 +34,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="cart" element={<Cart />} />
             <Route path="checkout" element={<Checkout />} />
             <Route path="order/:orderNumber" element={<OrderConfirmation />} />
+            <Route path="track" element={<TrackOrder />} />
             <Route path="*" element={<NotFound />} />
           </Route>
           <Route path="admin" element={<AdminApp />} />

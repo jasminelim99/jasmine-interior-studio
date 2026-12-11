@@ -86,7 +86,6 @@ function Login({ onSuccess }: { onSuccess: () => void }) {
   return (
     <form className="login-card" onSubmit={submit} noValidate>
       <h1 className="login-card__title">Staff sign in</h1>
-      <p className="muted">Manage orders and the menu.</p>
       <div className="field">
         <label className="field__label" htmlFor="admin-password">Password</label>
         <input

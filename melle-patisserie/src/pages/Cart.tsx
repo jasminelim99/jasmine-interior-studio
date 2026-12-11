@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { DELIVERY_FEE, formatRM } from '../../shared/types';
+import { formatRM } from '../../shared/types';
 import { CloseIcon } from '../components/Icons';
 import { OptionsText } from '../components/OptionsText';
 import { QuantityStepper } from '../components/QuantityStepper';
@@ -16,9 +16,7 @@ export function Cart() {
         <EmptyState
           title="Your cart is empty"
           action={<Link to="/menu" className="btn btn--primary">Browse the menu</Link>}
-        >
-          Treat yourself — our cakes and pastries are baked fresh every day.
-        </EmptyState>
+        />
       </div>
     );
   }
@@ -31,7 +29,7 @@ export function Cart() {
         <section aria-label="Cart items">
           {cart.hasIssues && (
             <p className="notice notice--warn" role="alert">
-              Some items are no longer available. Please remove them to continue to checkout.
+              Please remove sold-out items to continue.
             </p>
           )}
           <ul className="cart-lines">
@@ -81,8 +79,7 @@ export function Cart() {
           <h2 className="summary-card__title">Summary</h2>
           <dl className="totals">
             <div><dt>Subtotal</dt><dd data-testid="cart-subtotal">{formatRM(cart.payableSubtotal)}</dd></div>
-            <div className="totals__note"><dt>Delivery</dt><dd>{formatRM(DELIVERY_FEE)} if selected</dd></div>
-            <div className="totals__grand"><dt>Total</dt><dd data-testid="cart-total">{formatRM(cart.payableSubtotal)}</dd></div>
+                        <div className="totals__grand"><dt>Total</dt><dd data-testid="cart-total">{formatRM(cart.payableSubtotal)}</dd></div>
           </dl>
           <button
             type="button"
@@ -92,7 +89,7 @@ export function Cart() {
           >
             Proceed to Checkout
           </button>
-          {cart.checkError && <p className="field__error">Could not check latest prices. You can still continue.</p>}
+          {cart.checkError && <p className="field__error">Could not refresh prices.</p>}
         </aside>
       </div>
     </div>

@@ -33,9 +33,7 @@ export function ProductDetail() {
           <EmptyState
             title="Dessert not found"
             action={<Link to="/menu" className="btn btn--primary">Back to menu</Link>}
-          >
-            This item may have been removed from our menu.
-          </EmptyState>
+          />
         ) : (
           <ErrorState message={error.message} onRetry={reload} />
         )}
@@ -106,12 +104,8 @@ export function ProductDetail() {
                 {product.available ? `Add to Cart · ${formatRM(unit * qty)}` : 'Sold Out'}
               </button>
             </div>
-            {!product.available && (
-              <p className="notice">This dessert is sold out today. Please check back tomorrow or explore our other treats.</p>
-            )}
           </form>
 
-          <Link to="/menu" className="btn btn--text">Continue browsing</Link>
         </div>
       </div>
     </div>

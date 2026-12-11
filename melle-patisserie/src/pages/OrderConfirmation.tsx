@@ -7,10 +7,10 @@ import { ApiError, api } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 
 const STATUS_COPY: Record<Order['status'], string> = {
-  pending: 'Received — we will start preparing it shortly.',
-  preparing: 'Our pâtissiers are preparing your order.',
-  ready: 'Ready for you!',
-  completed: 'Completed. Thank you!',
+  pending: 'Received',
+  preparing: 'Preparing',
+  ready: 'Ready',
+  completed: 'Completed',
 };
 
 export function OrderConfirmation() {
@@ -26,9 +26,7 @@ export function OrderConfirmation() {
     return (
       <div className="container page section">
         {error instanceof ApiError && error.status === 404 ? (
-          <EmptyState title="Order not found" action={<Link to="/menu" className="btn btn--primary">Back to menu</Link>}>
-            Please check your order number.
-          </EmptyState>
+          <EmptyState title="Order not found" action={<Link to="/track" className="btn btn--primary">Try again</Link>} />
         ) : (
           <ErrorState message={error.message} onRetry={reload} />
         )}
@@ -48,13 +46,13 @@ export function OrderConfirmation() {
         <p className="confirmation__number">
           Order number <strong data-testid="order-number">{o.orderNumber}</strong>
         </p>
-        <p className="muted">Placed {placedAt} · Status: {STATUS_COPY[o.status]}</p>
+        <p className="muted">{placedAt} · <span className={`status status--${o.status}`}>{STATUS_COPY[o.status]}</span></p>
 
         <div className="confirmation__card">
           <div className="confirmation__meta">
             <div>
               <h2>{o.orderType === 'pickup' ? 'Pickup' : 'Delivery'}</h2>
-              <p>{o.orderType === 'pickup' ? 'Collect at MELLE PÂTISSERIE. We will call you when it is ready.' : o.address}</p>
+              <p>{o.orderType === 'pickup' ? 'We will call you when it is ready.' : o.address}</p>
             </div>
             <div>
               <h2>Contact</h2>
@@ -90,11 +88,10 @@ export function OrderConfirmation() {
               </tr>
             </tfoot>
           </table>
-          <p className="field__hint">Payment of {formatRM(o.total)} is collected on {o.orderType}.</p>
         </div>
 
         <div className="confirmation__actions">
-          <Link to="/menu" className="btn btn--primary">Order something else</Link>
+          <Link to="/menu" className="btn btn--primary">Back to menu</Link>
           <Link to="/" className="btn btn--outline">Back to home</Link>
         </div>
       </div>

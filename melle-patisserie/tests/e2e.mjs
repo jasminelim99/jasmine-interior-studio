@@ -64,11 +64,26 @@ for (const [vp, opts] of Object.entries(VIEWPORTS)) {
     if (vp !== 'desktop' && (await page.locator('.site-header__toggle').isVisible())) {
       await page.locator('.site-header__toggle').click();
     }
-    await page.locator('#site-nav').getByRole('link', { name: 'About Us' }).click();
+    await page.locator('#site-nav').getByRole('link', { name: 'About', exact: true }).click();
     await page.waitForFunction(() => {
       const r = document.getElementById('about')?.getBoundingClientRect();
       return r && r.top < window.innerHeight && r.bottom > 0;
     });
+  });
+
+  await check(vp, 'Header search finds desserts and opens results', async () => {
+    await page.goto(BASE + '/');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByRole('searchbox', { name: 'Search desserts' }).fill('tiramisu');
+    await page.locator('.search-results a', { hasText: 'Classic Tiramisu' }).waitFor();
+    await noOverflow(page, 'search');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(/\/menu\?q=tiramisu/);
+    await page.getByText('Results for “tiramisu”').waitFor();
+    const names = await page.locator(CARD).locator('.product-card__name').allInnerTexts();
+    assert.ok(names.length >= 2, 'results shown');
+    assert.ok(names.includes('Classic Tiramisu'));
+    assert.ok(!names.includes('Butter Croissant'));
   });
 
   await check(vp, 'Category shortcut opens the filtered menu', async () => {
@@ -188,6 +203,20 @@ for (const [vp, opts] of Object.entries(VIEWPORTS)) {
     await page.reload();
     await page.getByTestId('order-number').waitFor();
     assert.equal(await page.getByTestId('order-number').innerText(), orderNumber);
+  });
+
+  await check(vp, 'Track order page lists the recent order', async () => {
+    await page.goto(BASE + '/track');
+    const link = page.locator('.track__recent a', { hasText: orderNumber });
+    await link.waitFor();
+    await noOverflow(page, 'track');
+    await shot(page, vp, '06b-track');
+    await page.locator('#track-number').fill('nonsense');
+    await page.getByRole('button', { name: 'Track', exact: true }).click();
+    await page.getByText('Enter an order number like').waitFor();
+    await page.locator('#track-number').fill(orderNumber.toLowerCase());
+    await page.getByRole('button', { name: 'Track', exact: true }).click();
+    await page.waitForURL(new RegExp(`/order/${orderNumber}$`));
   });
 
   await check(vp, 'Empty cart state; checkout redirects to cart when empty', async () => {
