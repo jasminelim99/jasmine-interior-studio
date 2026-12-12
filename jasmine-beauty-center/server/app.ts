@@ -429,11 +429,27 @@ export function createApp(opts: AppOptions) {
       res.status(413).json({ error: 'That is too large to upload. Please choose a smaller image.' });
       return;
     }
+    if (isDatabaseUnavailable(err)) {
+      // Neon's free compute may be waking up, or its monthly free limit may be used up
+      // (Neon then pauses the database until next month; nothing is charged).
+      console.error('[jasmine] database unavailable:', (err as Error).message);
+      res.status(503).json({ error: 'Bookings and orders are temporarily unavailable. Please try again later, or contact us by phone or WhatsApp.' });
+      return;
+    }
     console.error(err);
     res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
   });
 
   return app;
+}
+
+/** The database could not be reached or refused work (asleep, paused at the free limit, or offline). */
+function isDatabaseUnavailable(e: unknown) {
+  const err = e as { code?: string; message?: string } | null;
+  if (!err) return false;
+  const code = String(err.code ?? '');
+  if (/^(08|53|57P)/.test(code) || ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN'].includes(code)) return true;
+  return /quota|connection terminated|timeout exceeded when trying to connect|too many connections|could not connect/i.test(err.message ?? '');
 }
 
 function isUniqueViolation(e: unknown) {

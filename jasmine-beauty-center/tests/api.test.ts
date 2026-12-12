@@ -275,3 +275,17 @@ test('clearing activity removes bookings, orders and customers but keeps the cat
     (SELECT COUNT(*) FROM customers) AS customers, (SELECT COUNT(*) FROM uploads) AS uploads`);
   assert.deepEqual(n, { treatments: 13, products: 8, appointments: 0, orders: 0, customers: 0, uploads: 1 });
 });
+
+test('if the database cannot be reached, visitors get a clear "temporarily unavailable" message', async () => {
+  const offline = createApp({ db: async () => { throw Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:1'), { code: 'ECONNREFUSED' }); }, adminPassword: 'test-password-123' });
+  const quota = createApp({ db: async () => { throw new Error('Your account or project has exceeded the compute time quota. Upgrade your plan to increase limits.'); }, adminPassword: 'test-password-123' });
+  for (const app of [offline, quota]) {
+    const s = await new Promise<Server>((r) => { const x = app.listen(0, () => r(x)); });
+    const res = await fetch(`http://127.0.0.1:${(s.address() as AddressInfo).port}/api/treatments`);
+    const body = await res.json();
+    assert.equal(res.status, 503);
+    assert.match(body.error, /temporarily unavailable/);
+    assert.doesNotMatch(body.error, /upgrade|plan|quota/i); // customers never see upgrade prompts
+    s.close();
+  }
+});
