@@ -241,13 +241,13 @@ ul { margin: 0; padding: 0; }
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  object-position: 78% 0%;
+  object-position: 50% 35%;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
 }
 .hero-badge {
-  position: absolute;
-  left: 16px; bottom: 16px;
+  position: relative;
+  margin-top: 14px;
   display: flex; align-items: center; gap: 12px;
   background: var(--white);
   border: 1px solid var(--border);
@@ -268,7 +268,8 @@ ul { margin: 0; padding: 0; }
 @media (min-width: 960px) {
   .hero { padding: 72px 0 var(--section-y); }
   .hero-grid { grid-template-columns: 1.05fr 1fr; gap: 64px; }
-  .hero-badge { left: -28px; bottom: 36px; }
+  .hero-media img { aspect-ratio: 1 / 1; }
+  .hero-badge { position: absolute; margin: 0; left: -28px; bottom: 36px; }
 }
 
 /* ---------- Page hero (inner pages) ---------- */
@@ -390,9 +391,30 @@ ul { margin: 0; padding: 0; }
 .note .icon { color: var(--blue); margin-top: 2px; }
 .note p { margin: 0; }
 
+/* Chemical Cleaning sub-section (inside the Cleaning service) */
+.sub-service { grid-column: 1 / -1; display: grid; overflow: hidden; background: var(--bg); margin-top: 8px; }
+.sub-service img { width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; box-shadow: none; }
+.sub-service-body { padding: 24px; }
+.sub-service-body h3 { font-size: 1.35rem; }
+.sub-service-body p { color: var(--muted); }
+.sub-service .checklist { margin: 16px 0 24px; }
+@media (min-width: 760px) {
+  .sub-service { grid-template-columns: 0.9fr 1.1fr; align-items: stretch; }
+  .sub-service img { aspect-ratio: auto; min-height: 100%; }
+  .sub-service-body { padding: 36px; align-self: center; }
+}
+
+/* Focal points for the CoolAir Pro photos (square sources cropped by aspect-ratio) */
+.fp-hero { object-position: 50% 35%; }
+.fp-cleaning { object-position: 50% 55%; }
+.fp-chemical { object-position: 50% 35%; }
+.fp-repair { object-position: 50% 45%; }
+.fp-install { object-position: 50% 30%; }
+.fp-about { object-position: 50% 0%; }
+
 /* ---------- About ---------- */
 .split { display: grid; gap: 36px; align-items: center; }
-.split img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+.split img { width: 100%; aspect-ratio: 1 / 1; max-width: 520px; margin: 0 auto; object-fit: cover; border-radius: var(--radius-lg); box-shadow: var(--shadow); }
 @media (min-width: 900px) { .split { grid-template-columns: 1.1fr 1fr; gap: 64px; } }
 .prose p { color: var(--text); font-size: 1.04rem; }
 .prose p.muted { color: var(--muted); }

@@ -10,11 +10,11 @@ Plain HTML, CSS and JavaScript. There's no framework, no build step and no paid 
 | File | Page |
 | --- | --- |
 | `index.html` | Home: hero, services, why choose us, how it works, call to action |
-| `services.html` | Aircond Cleaning, Repair and Installation details |
+| `services.html` | Aircond Cleaning (incl. Chemical Cleaning), Repair & Troubleshooting, and Installation details |
 | `about.html` | About CoolAir Pro (includes a placeholder for your story) |
 | `contact.html` | Contact details, WhatsApp, and the service enquiry / booking form |
 
-"Book a Service" buttons link to `contact.html#enquiry`. Service buttons add `?service=cleaning`, `repair` or `installation` to pre-select the service.
+"Book a Service" buttons link to `contact.html#enquiry`. Service buttons add `?service=cleaning`, `chemical-cleaning`, `repair` or `installation` to pre-select the service.
 
 ## Before going live: what you need to fill in
 
@@ -78,7 +78,7 @@ coolair-pro/
 └── assets/
     ├── icons.svg         # icon sprite
     ├── favicon.svg
-    └── images/           # optimised WebP photos + og-image.jpg for social sharing
+    └── images/           # CoolAir Pro photos (WebP) + og-image.jpg for social sharing
 ```
 
 ### Brand colours
@@ -93,12 +93,18 @@ coolair-pro/
 | Secondary Text | `#64748B` |
 | Light Border | `#DCE7F1` |
 
-## Photo credits
+## Photos
 
-Stock photos from [Pexels](https://www.pexels.com/license/), free for commercial use. Attribution is not required but appreciated. Replace them with photos of your own work whenever you can.
+All website photos come from the CoolAir Pro six-photo collage you supplied. Each panel was cropped out individually (white dividers removed) and saved at its original resolution as WebP in `assets/images/`:
 
-- Hero: [Wall-mounted air conditioner in modern interior](https://www.pexels.com/photo/wall-mounted-air-conditioner-in-modern-interior-38788452/)
-- Cleaning: [A Minimalistic White Room](https://www.pexels.com/photo/a-minimalistic-white-room-7587368/)
-- Repair: [Technician Performing Air Conditioning Maintenance](https://www.pexels.com/photo/technician-performing-air-conditioning-maintenance-32588555/)
-- Installation: [Air Conditioning Unit on Residential Wall](https://www.pexels.com/photo/air-conditioning-unit-on-residential-wall-41253532/)
-- About: [Minimalist Outdoor Air Conditioner Unit Against Blue Sky](https://www.pexels.com/photo/minimalist-outdoor-air-conditioner-unit-against-blue-sky-39318564/)
+| File | Photo | Used in |
+| --- | --- | --- |
+| `homepage-hero.webp` | Technician inspecting an aircond unit | Homepage hero |
+| `general-cleaning.webp` | Technician washing an aircond filter | Aircond Cleaning (home card + Services page) |
+| `chemical-cleaning.webp` | Chemical cleaning with a blue cleaning bag | Chemical Cleaning sub-section, Services page |
+| `aircond-repair.webp` | Checking internal electrical components with a multimeter | Aircond Repair (home card + Services page) |
+| `aircond-installation.webp` | Two technicians installing a wall-mounted unit | Aircond Installation (home card + Services page) |
+| `about-technician.webp` | Technician portrait in CoolAir Pro uniform | About Us page |
+| `og-image.jpg` | Crop of the hero photo | Social-media link preview |
+
+Each source panel is about 500 × 500 px. Pages crop them to fit each layout using CSS `object-fit` with a focal point per photo (the `.fp-*` classes in `css/styles.css`). If you get larger originals of these photos, replace the files with the same names for sharper images on large screens.

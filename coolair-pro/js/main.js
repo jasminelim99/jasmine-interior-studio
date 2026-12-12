@@ -194,7 +194,7 @@
   }
 
   /* ---------- Enquiry form ---------- */
-  var SERVICE_PARAM = { cleaning: "Aircond Cleaning", repair: "Aircond Repair", installation: "Aircond Installation" };
+  var SERVICE_PARAM = { cleaning: "Aircond Cleaning", "chemical-cleaning": "Aircond Chemical Cleaning", repair: "Aircond Repair", installation: "Aircond Installation" };
 
   function todayISO() {
     var d = new Date();
