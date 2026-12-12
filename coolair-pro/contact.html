@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en-MY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact &amp; Book a Service | CoolAir Pro, Miri, Sarawak</title>
+  <meta name="description" content="Contact CoolAir Pro or send a service enquiry for aircond cleaning, repair or installation in Miri, Sarawak. We will contact you to confirm availability.">
+  <meta name="theme-color" content="#17365D">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CoolAir Pro">
+  <meta property="og:title" content="Contact &amp; Book a Service | CoolAir Pro">
+  <meta property="og:description" content="Send a service enquiry for aircond cleaning, repair or installation in Miri, Sarawak.">
+  <meta property="og:image" content="assets/images/og-image.jpg">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="contact">
+  <header id="site-header" class="site-header">
+    <noscript><div class="container nav-wrap"><a class="brand" href="index.html"><span class="brand-name">CoolAir Pro</span></a> <a href="services.html">Services</a>&nbsp; <a href="about.html">About Us</a>&nbsp; <a href="contact.html">Contact</a></div></noscript>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> / <span aria-current="page">Contact</span></nav>
+        <h1>Contact &amp; Book a Service</h1>
+        <p>Send us your enquiry and we'll contact you to confirm availability. You can also reach us on WhatsApp.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container contact-layout">
+        <!-- Contact details -->
+        <div>
+          <span class="eyebrow">Get In Touch</span>
+          <h2 style="font-size:1.7rem">Contact information</h2>
+          <ul class="contact-list" style="margin-top:20px">
+            <li class="card contact-item">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-phone"></use></svg></span>
+              <div><h3>Phone</h3><p data-bind="phone"></p></div>
+            </li>
+            <li class="card contact-item">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chat"></use></svg></span>
+              <div><h3>WhatsApp</h3><p data-bind="whatsapp"></p></div>
+            </li>
+            <li class="card contact-item">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-mail"></use></svg></span>
+              <div><h3>Email</h3><p data-bind="email"></p></div>
+            </li>
+            <li class="card contact-item">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-clock"></use></svg></span>
+              <div><h3>Business hours</h3><p data-bind="hours"></p></div>
+            </li>
+            <li class="card contact-item">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-pin"></use></svg></span>
+              <div><h3>Service area</h3><p>Miri, Sarawak, Malaysia</p><p data-bind="address"></p></div>
+            </li>
+          </ul>
+
+          <div class="card whatsapp-card">
+            <h3>Prefer WhatsApp?</h3>
+            <p>Message us directly with your aircond enquiry and we'll get back to you.</p>
+            <a class="btn btn-whatsapp btn-block" data-whatsapp href="#"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chat"></use></svg>Enquire on WhatsApp</a>
+          </div>
+        </div>
+
+        <!-- Enquiry form -->
+        <div class="card form-card" id="enquiry">
+          <div id="enquiry-wrap">
+            <form id="enquiry-form" novalidate>
+              <h2>Service Enquiry</h2>
+              <p style="color:var(--muted);margin-bottom:24px">Fill in the details below. Fields marked <span style="color:var(--blue)">*</span> are required. Submitting this form is an enquiry only. We'll contact you to confirm your appointment.</p>
+
+              <div data-form-alert aria-live="assertive"></div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label for="f-name">Customer name <span class="req" aria-hidden="true">*</span></label>
+                  <input id="f-name" name="name" type="text" autocomplete="name" required aria-describedby="e-name">
+                  <p class="error-text" id="e-name"></p>
+                </div>
+                <div class="field">
+                  <label for="f-phone">Phone number <span class="req" aria-hidden="true">*</span></label>
+                  <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 012-345 6789" required aria-describedby="e-phone">
+                  <p class="error-text" id="e-phone"></p>
+                </div>
+                <div class="field span-2">
+                  <label for="f-service">Service type <span class="req" aria-hidden="true">*</span></label>
+                  <select id="f-service" name="service" required aria-describedby="e-service">
+                    <option value="">Select a service</option>
+                    <option>Aircond Cleaning</option>
+                    <option>Aircond Repair</option>
+                    <option>Aircond Installation</option>
+                    <option>Not sure / Other</option>
+                  </select>
+                  <p class="error-text" id="e-service"></p>
+                </div>
+                <div class="field">
+                  <label for="f-date">Preferred date <span class="req" aria-hidden="true">*</span></label>
+                  <input id="f-date" name="date" type="date" required aria-describedby="e-date">
+                  <p class="error-text" id="e-date"></p>
+                </div>
+                <div class="field">
+                  <label for="f-time">Preferred time <span class="req" aria-hidden="true">*</span></label>
+                  <select id="f-time" name="time" required aria-describedby="e-time">
+                    <option value="">Select a time</option>
+                    <option>Morning</option>
+                    <option>Afternoon</option>
+                    <option>Evening</option>
+                    <option>Any time</option>
+                  </select>
+                  <p class="error-text" id="e-time"></p>
+                </div>
+                <div class="field span-2">
+                  <label for="f-area">Address / Area <span class="req" aria-hidden="true">*</span></label>
+                  <input id="f-area" name="area" type="text" autocomplete="street-address" placeholder="e.g. Taman, street or area in Miri" required aria-describedby="e-area">
+                  <p class="error-text" id="e-area"></p>
+                </div>
+                <div class="field span-2">
+                  <label for="f-remarks">Additional remarks <span class="opt">(optional)</span></label>
+                  <textarea id="f-remarks" name="remarks" maxlength="1000" placeholder="e.g. number of units, unit type, or what problem you're having" aria-describedby="e-remarks"></textarea>
+                  <p class="error-text" id="e-remarks"></p>
+                </div>
+                <!-- Spam trap: hidden from people -->
+                <div class="hp-field" aria-hidden="true">
+                  <label for="f-company">Company</label>
+                  <input id="f-company" name="company" type="text" tabindex="-1" autocomplete="off">
+                </div>
+              </div>
+
+              <div class="form-footer">
+                <button type="submit" class="btn btn-primary btn-block">Submit Enquiry
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></button>
+                <p class="small">Your appointment is not confirmed until CoolAir Pro contacts you. Your details are only used to respond to your enquiry.</p>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
