@@ -212,6 +212,18 @@
     return d.toLocaleDateString("en-MY", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
   }
 
+  // Short reference so the customer and CoolAir Pro can match an enquiry,
+  // e.g. CAP-261213-7KQ4. Generated in the browser; it is not stored anywhere
+  // except in what is sent (form service email or WhatsApp message).
+  function makeReference() {
+    var d = new Date();
+    var ymd = String(d.getFullYear()).slice(2) + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2);
+    var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", rnd = "";
+    var buf = window.crypto && crypto.getRandomValues ? crypto.getRandomValues(new Uint8Array(4)) : null;
+    for (var i = 0; i < 4; i++) rnd += chars[(buf ? buf[i] : Math.floor(Math.random() * 256)) % chars.length];
+    return "CAP-" + ymd + "-" + rnd;
+  }
+
   var RULES = {
     name: function (v) {
       if (!v) return "Please enter your name.";
@@ -287,6 +299,7 @@
       return [
         "Hi " + BRAND + ", I would like to make a service enquiry.",
         "",
+        "Reference: " + d.reference,
         "Name: " + d.name,
         "Phone: " + d.phone,
         "Service: " + d.service,
@@ -296,8 +309,8 @@
         d.remarks ? "Remarks: " + d.remarks : ""
       ].filter(function (l, i, arr) { return l !== "" || i === 1; }).join("\n");
     }
-    function summary(d) {
-      var rows = [["Service", d.service], ["Preferred date", formatDate(d.date)], ["Preferred time", d.time], ["Area", d.area], ["Phone", d.phone]];
+    function summary(d, status) {
+      var rows = [["Reference", d.reference], ["Status", status], ["Service", d.service], ["Preferred date", formatDate(d.date)], ["Preferred time", d.time], ["Area", d.area], ["Phone", d.phone]];
       return '<div class="result-summary"><dl>' + rows.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl></div>";
     }
 
@@ -314,16 +327,16 @@
           '<h2 tabindex="-1">Enquiry received</h2>' +
           "<p>Thank you, " + esc(d.name.split(" ")[0]) + ". We have received your enquiry and will contact you on <strong>" + esc(d.phone) + "</strong> to confirm availability.</p>" +
           "<p><strong>Please note:</strong> your appointment is not confirmed until we get in touch with you.</p>" +
-          summary(d) +
+          summary(d, "Pending confirmation") +
           '<div class="btn-row">' + again + "</div>";
       } else {
         panel.innerHTML =
           '<div class="result-icon">' + icon("i-chat") + "</div>" +
           '<h2 tabindex="-1">Your enquiry is ready to send</h2>' +
-          "<p>Online form submission isn't connected yet, so <strong>these details have not been sent</strong>. Please send them to us on WhatsApp. We will reply to confirm availability.</p>" +
-          summary(d) +
-          '<div class="btn-row">' + (hasWhatsApp() ? waBtn : "") + again + "</div>" +
-          (hasWhatsApp() ? "" : '<p class="small" style="margin-top:16px">Our WhatsApp number will be added here soon.</p>');
+          "<p>Online form submission isn't connected yet, so <strong>these details have not been sent</strong>. " +
+            (hasWhatsApp() ? "Please send them to us on WhatsApp. We will reply to confirm availability." : "Please contact us directly to arrange your service.") + "</p>" +
+          summary(d, "Not sent yet") +
+          '<div class="btn-row">' + (hasWhatsApp() ? waBtn : "") + again + "</div>";
       }
       form.hidden = true;
       wrap.appendChild(panel);
@@ -356,6 +369,7 @@
       }
 
       var data = collect();
+      data.reference = makeReference();
 
       if (!endpoint) {
         showResult("not-sent", data);
@@ -364,7 +378,7 @@
 
       var fd = new FormData();
       Object.keys(data).forEach(function (k) { fd.append(k, k === "date" ? data.date + " (" + formatDate(data.date) + ")" : data[k]); });
-      fd.append("_subject", "New " + BRAND + " enquiry: " + data.service);
+      fd.append("_subject", "New " + BRAND + " enquiry " + data.reference + ": " + data.service);
       var extra = (CFG.enquiryForm && CFG.enquiryForm.extraFields) || {};
       Object.keys(extra).forEach(function (k) { fd.append(k, extra[k]); });
 

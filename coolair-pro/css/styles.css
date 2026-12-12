@@ -254,8 +254,8 @@ ul { margin: 0; padding: 0; }
 .page-hero { background: var(--ice); padding: 48px 0 52px; }
 .page-hero h1 { font-size: clamp(2rem, 5vw, 2.9rem); margin-bottom: 12px; }
 .page-hero p { color: var(--muted); font-size: 1.08rem; max-width: 620px; margin: 0; }
-.breadcrumb { font-size: 0.86rem; color: var(--muted); margin-bottom: 14px; }
-.breadcrumb a { color: var(--muted); text-decoration: none; }
+.breadcrumb { font-size: 0.86rem; color: var(--muted); margin: -4px 0 10px; }
+.breadcrumb a { color: var(--muted); text-decoration: none; display: inline-block; padding: 4px 0; }
 .breadcrumb a:hover { color: var(--blue); }
 @media (min-width: 768px) { .page-hero { padding: 72px 0 76px; } }
 
@@ -462,13 +462,13 @@ ul { margin: 0; padding: 0; }
 @media (min-width: 1000px) { .footer-grid { grid-template-columns: 1.5fr 0.8fr 1fr 1fr; } }
 .footer-brand p { color: var(--muted); margin: 14px 0 18px; max-width: 300px; }
 .site-footer h4 { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; }
-.footer-links { list-style: none; display: grid; gap: 8px; }
-.footer-links a { color: var(--text); text-decoration: none; }
+.footer-links { list-style: none; display: grid; gap: 0; }
+.footer-links a { color: var(--text); text-decoration: none; display: inline-block; padding: 4px 0; }
 .footer-links a:hover { color: var(--blue); }
-.footer-info { list-style: none; display: grid; gap: 10px; color: var(--text); }
+.footer-info { list-style: none; display: grid; gap: 6px; color: var(--text); }
 .footer-info li { display: flex; gap: 10px; align-items: flex-start; }
 .footer-info .icon { width: 18px; height: 18px; color: var(--blue); margin-top: 3px; }
-.footer-info a { color: var(--text); text-decoration: none; }
+.footer-info a { color: var(--text); text-decoration: none; display: inline-block; padding: 2px 0; }
 .footer-info a:hover { color: var(--blue); }
 .footer-bottom { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; color: var(--muted); font-size: 0.86rem; }
 
