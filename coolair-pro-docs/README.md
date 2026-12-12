@@ -55,10 +55,12 @@ python3 -m http.server 8000
 
 Static site with **no build step, no install step and no environment variables**.
 
-**Vercel:** import the GitHub repo, set **Root Directory** to `coolair-pro` and **Framework Preset** to `Other`, and leave the Build, Output and Install commands empty. `vercel.json` adds basic security headers, and `.vercelignore` keeps this README from being published.
+**Vercel:** import the GitHub repo, set **Root Directory** to `coolair-pro` and **Framework Preset** to `Other`, and leave the Build, Output and Install commands empty. `vercel.json` adds basic security headers.
 Note: Vercel's free Hobby plan is for personal, non-commercial use only. Check Vercel's terms before hosting a business site on it.
 
-**Cloudflare Pages** (free plan allows commercial use): connect the repo, set Framework preset to `None` and Root directory to `coolair-pro`, and leave the build command empty with output directory `/`.
+**Cloudflare Pages** (free plan allows commercial use): connect the repo, set Framework preset to `None` and Root directory to `coolair-pro`, and leave the build command empty with output directory `/`. `_headers` adds the same security headers on Cloudflare.
+
+This README lives in `coolair-pro-docs/`, outside the deployed `coolair-pro/` folder, so it is never published on the website.
 
 After the first deploy, add the live URL so link previews work: make `og:image` an absolute URL, and add `<link rel="canonical">` and a `sitemap.xml`.
 
@@ -70,8 +72,9 @@ coolair-pro/
 ├── css/styles.css        # design system: colours, type, components
 ├── js/config.js          # business details (edit this)
 ├── js/main.js            # header/footer components, contact details, WhatsApp links
+├── _headers              # Cloudflare Pages: security headers
 ├── vercel.json           # Vercel: no build, security headers
-├── .vercelignore         # keeps README.md out of the deployment
+├── .vercelignore         # Vercel ignore list
 └── assets/
     ├── icons.svg         # icon sprite
     ├── favicon.svg
