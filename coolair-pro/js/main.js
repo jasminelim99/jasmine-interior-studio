@@ -65,7 +65,6 @@
     if (!C.phone) missing.push("phone number");
     if (!hasWhatsApp()) missing.push("WhatsApp number");
     if (!C.email) missing.push("email");
-    if (!CFG.businessHours || !CFG.businessHours.length) missing.push("business hours");
     if (!(CFG.enquiryForm && CFG.enquiryForm.endpoint)) missing.push("online form connection");
     if (!missing.length) return;
     var el = document.createElement("div");
@@ -118,18 +117,23 @@
     var phone = C.phone
       ? '<a href="' + telHref(C.phone) + '">' + esc(C.phone) + "</a>"
       : '<span class="is-placeholder">Phone: ' + PLACEHOLDER + "</span>";
+    var wa = hasWhatsApp()
+      ? '<a data-whatsapp href="#">WhatsApp</a>'
+      : '<span class="is-placeholder">WhatsApp: ' + PLACEHOLDER + "</span>";
     var email = C.email
       ? '<a href="mailto:' + esc(C.email) + '">' + esc(C.email) + "</a>"
       : '<span class="is-placeholder">Email: ' + PLACEHOLDER + "</span>";
     return [
       "<li>" + icon("i-phone") + phone + "</li>",
+      "<li>" + icon("i-chat") + wa + "</li>",
       "<li>" + icon("i-mail") + email + "</li>",
-      "<li>" + icon("i-pin") + "<span>" + esc(C.address || CFG.location || "Miri, Sarawak, Malaysia") + "</span></li>"
+      "<li>" + icon("i-pin") + "<span>" + esc(C.address || CFG.serviceArea || "Miri, Sarawak") + "</span></li>"
     ].join("");
   }
+  // Business hours appear in the footer only once they are filled in (js/config.js).
   function hoursHtml() {
     var h = CFG.businessHours || [];
-    if (!h.length) return '<li>' + icon("i-clock") + '<span class="is-placeholder">Business hours: ' + PLACEHOLDER + "</span></li>";
+    if (!h.length) return "";
     return h.map(function (line, i) { return "<li>" + (i === 0 ? icon("i-clock") : '<span class="icon"></span>') + "<span>" + esc(line) + "</span></li>"; }).join("");
   }
 
@@ -142,7 +146,7 @@
         '<div class="footer-grid">' +
           '<div class="footer-brand">' +
             '<a class="brand" href="index.html">' + LOGO + '<span class="brand-text"><span class="brand-name">' + esc(BRAND) + '</span><span class="brand-sub">' + esc(CFG.category || "Aircond Services") + "</span></span></a>" +
-            "<p>" + esc(CFG.tagline || "") + " Aircond cleaning, repair and installation for homes and businesses in " + esc(CFG.serviceArea || "Miri, Sarawak") + ".</p>" +
+            "<p>" + esc(CFG.tagline || "") + "</p>" +
             '<a class="btn btn-whatsapp btn-sm" data-whatsapp href="#">' + icon("i-chat") + "WhatsApp Us</a>" +
           "</div>" +
           "<div><h4>Quick Links</h4><ul class=\"footer-links\">" +
@@ -150,7 +154,7 @@
             '<li><a href="' + BOOK_HREF + '">Book a Service</a></li>' +
           "</ul></div>" +
           '<div><h4>Contact</h4><ul class="footer-info">' + contactLines() + "</ul></div>" +
-          '<div><h4>Business Hours</h4><ul class="footer-info">' + hoursHtml() + "</ul></div>" +
+          (hoursHtml() ? '<div><h4>Business Hours</h4><ul class="footer-info">' + hoursHtml() + "</ul></div>" : "") +
         "</div>" +
         '<div class="footer-bottom"><span>&copy; ' + new Date().getFullYear() + " " + esc(BRAND) + ". All rights reserved.</span><span>" +
           esc(CFG.category || "Aircond Services") + " &middot; " + esc(CFG.location || "Miri, Sarawak, Malaysia") + "</span></div>" +

@@ -9,9 +9,9 @@ Plain HTML, CSS and JavaScript. There's no framework, no build step and no paid 
 
 | File | Page |
 | --- | --- |
-| `index.html` | Home: hero, services, why choose us, how it works, call to action |
+| `index.html` | Home: hero, What We Do, Why Choose CoolAir Pro, How It Works, call to action |
 | `services.html` | Aircond Cleaning (incl. Chemical Cleaning), Repair & Troubleshooting, and Installation details |
-| `about.html` | About CoolAir Pro (includes a placeholder for your story) |
+| `about.html` | About Us: Your Local Aircond Service Team |
 | `contact.html` | Contact details, WhatsApp, and the service enquiry / booking form |
 
 "Book a Service" buttons link to `contact.html#enquiry`. Service buttons add `?service=cleaning`, `chemical-cleaning`, `repair` or `installation` to pre-select the service.
@@ -24,10 +24,10 @@ All business details live in **one file: `js/config.js`**. The header, footer, c
 2. **WhatsApp**: `contact.whatsapp`, international format, digits only, e.g. `"60123456789"`
 3. **Email**: `contact.email`
 4. **Address** (optional): `contact.address`. If left empty, only "Miri, Sarawak, Malaysia" is shown.
-5. **Business hours**: `businessHours`, e.g. `["Mon – Sat: 9:00 am – 6:00 pm", "Sun: Closed"]`
+5. **Business hours** (optional): `businessHours`, e.g. `["Mon – Sat: 9:00 am – 6:00 pm", "Sun: Closed"]`. They appear in the footer only once filled in.
 6. **Form endpoint**: see below.
 7. When everything is filled in, set `showSetupBanner: false` to remove the yellow "Website preview" bar.
-8. **About page story**: replace the dashed placeholder box in `about.html` (search for `EDIT ME`).
+8. **About page story** (optional): a hidden comment in `about.html` marks where one or two sentences can go.
 9. **Review the service wording** in `services.html` and make sure it matches what you actually offer.
 
 Until a value is filled in, the site shows "To be updated". It never shows a made-up detail.

@@ -26,8 +26,8 @@
     <section class="page-hero">
       <div class="container">
         <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> / <span aria-current="page">Contact</span></nav>
-        <h1>Contact &amp; Book a Service</h1>
-        <p>Send us your enquiry and we'll contact you to confirm availability. You can also reach us on WhatsApp.</p>
+        <h1>Need Aircond Service?</h1>
+        <p>Get in touch with us to arrange your service.</p>
       </div>
     </section>
 
@@ -35,44 +35,35 @@
       <div class="container contact-layout">
         <!-- Contact details -->
         <div>
-          <span class="eyebrow">Get In Touch</span>
-          <h2 style="font-size:1.7rem">Contact information</h2>
-          <ul class="contact-list" style="margin-top:20px">
-            <li class="card contact-item">
+          <h2 class="contact-title">Contact</h2>
+          <ul class="contact-list">
+            <li class="contact-item">
               <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-phone"></use></svg></span>
               <div><h3>Phone</h3><p data-bind="phone"></p></div>
             </li>
-            <li class="card contact-item">
+            <li class="contact-item">
               <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chat"></use></svg></span>
               <div><h3>WhatsApp</h3><p data-bind="whatsapp"></p></div>
             </li>
-            <li class="card contact-item">
+            <li class="contact-item">
               <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-mail"></use></svg></span>
               <div><h3>Email</h3><p data-bind="email"></p></div>
             </li>
-            <li class="card contact-item">
-              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-clock"></use></svg></span>
-              <div><h3>Business hours</h3><p data-bind="hours"></p></div>
-            </li>
-            <li class="card contact-item">
+            <li class="contact-item">
               <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-pin"></use></svg></span>
-              <div><h3>Service area</h3><p>Miri, Sarawak, Malaysia</p><p data-bind="address"></p></div>
+              <div><h3>Service area</h3><p>Miri, Sarawak</p><p data-bind="address"></p></div>
             </li>
           </ul>
 
-          <div class="card whatsapp-card">
-            <h3>Prefer WhatsApp?</h3>
-            <p>Message us directly with your aircond enquiry and we'll get back to you.</p>
-            <a class="btn btn-whatsapp btn-block" data-whatsapp href="#"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chat"></use></svg>Enquire on WhatsApp</a>
-          </div>
+          <a class="btn btn-whatsapp btn-block contact-wa" data-whatsapp href="#"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chat"></use></svg>WhatsApp Us</a>
         </div>
 
         <!-- Enquiry form -->
         <div class="card form-card" id="enquiry">
           <div id="enquiry-wrap">
             <form id="enquiry-form" novalidate>
-              <h2>Service Enquiry</h2>
-              <p style="color:var(--muted);margin-bottom:24px">Fill in the details below. Fields marked <span style="color:var(--blue)">*</span> are required. Submitting this form is an enquiry only. We'll contact you to confirm your appointment.</p>
+              <h2>Book a Service</h2>
+              <p class="form-intro">Fields marked <span class="req">*</span> are required.</p>
 
               <div data-form-alert aria-live="assertive"></div>
 
@@ -122,7 +113,7 @@
                 </div>
                 <div class="field span-2">
                   <label for="f-remarks">Additional remarks <span class="opt">(optional)</span></label>
-                  <textarea id="f-remarks" name="remarks" maxlength="1000" placeholder="e.g. number of units, unit type, or what problem you're having" aria-describedby="e-remarks"></textarea>
+                  <textarea id="f-remarks" name="remarks" maxlength="1000" placeholder="e.g. number of units or the problem" aria-describedby="e-remarks"></textarea>
                   <p class="error-text" id="e-remarks"></p>
                 </div>
                 <!-- Spam trap: hidden from people -->
@@ -135,7 +126,7 @@
               <div class="form-footer">
                 <button type="submit" class="btn btn-primary btn-block">Submit Enquiry
                   <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></button>
-                <p class="small">Your appointment is not confirmed until CoolAir Pro contacts you. Your details are only used to respond to your enquiry.</p>
+                <p class="small">This is an enquiry. We'll contact you to confirm your appointment.</p>
               </div>
             </form>
           </div>
