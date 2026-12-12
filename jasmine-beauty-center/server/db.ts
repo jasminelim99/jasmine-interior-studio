@@ -1,6 +1,5 @@
-import Database from 'better-sqlite3';
-import fs from 'node:fs';
-import path from 'node:path';
+// Data layer: PostgreSQL (Neon in production, any Postgres locally).
+import pg from 'pg';
 import crypto from 'node:crypto';
 import {
   TREATMENT_CATEGORIES, overlaps, normalisePhone, type PriceType,
@@ -9,67 +8,113 @@ import {
 } from '../shared/types.js';
 import { DEFAULT_SETTINGS, SEED_PRODUCTS, SEED_TREATMENTS } from './catalog.js';
 
-const DB_FILE = process.env.JASMINE_DB ?? path.resolve('data', 'jasmine.db');
-export type DB = Database.Database;
+// Return BIGINT (COUNT, SUM) as numbers; values here are small.
+pg.types.setTypeParser(20, (v) => Number(v));
 
-export function openDb(file = DB_FILE): DB {
-  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
-  const db = new Database(file);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-  migrate(db);
-  if (count(db, 'treatments') === 0 && count(db, 'products') === 0) seedCatalogue(db);
-  else upgradeCatalogue(db);
+/** A connection to the database, or one transaction on it. */
+export interface DB {
+  q<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
+  one<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T | undefined>;
+  /** Run fn in a transaction (or inside the current one). Rolls back if fn throws. */
+  tx<T>(fn: (db: DB) => Promise<T>): Promise<T>;
+  close(): Promise<void>;
+}
+
+/** Write SQL with `?` placeholders; they become $1, $2, … */
+const toPg = (sql: string) => {
+  let i = 0;
+  return sql.replace(/\?/g, () => `$${++i}`);
+};
+
+type Queryable = pg.Pool | pg.PoolClient;
+
+function wrap(conn: Queryable, inTx: boolean, pool: pg.Pool): DB {
+  const db: DB = {
+    async q(sql, params = []) {
+      return (await conn.query(toPg(sql), params)).rows as never;
+    },
+    async one(sql, params = []) {
+      return (await db.q(sql, params))[0] as never;
+    },
+    async tx(fn) {
+      if (inTx) return fn(db);
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const result = await fn(wrap(client, true, pool));
+        await client.query('COMMIT');
+        return result;
+      } catch (e) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw e;
+      } finally {
+        client.release();
+      }
+    },
+    async close() {
+      await pool.end();
+    },
+  };
   return db;
+}
+
+/** The connection string: DATABASE_URL (set by the Neon integration on Vercel), or POSTGRES_URL. */
+export function databaseUrl(): string {
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+  if (!url) throw new Error('DATABASE_URL is not set. Add your Neon connection string (see README).');
+  return url;
+}
+
+/** Open a pool, create the tables and add the catalogue if the database is new. */
+export async function openDb(url = databaseUrl(), opts: { max?: number } = {}): Promise<DB> {
+  const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
+  const pool = new pg.Pool({
+    connectionString: url,
+    max: opts.max ?? (process.env.VERCEL ? 3 : 10),
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 15_000, // Neon's free compute can take a few seconds to wake up
+    ssl: local || /sslmode=disable/.test(url) ? undefined : { rejectUnauthorized: true },
+  });
+  pool.on('error', (e) => console.error('[jasmine] database connection error', e.message));
+  const db = wrap(pool, false, pool);
+  await init(db);
+  return db;
+}
+
+let shared: Promise<DB> | undefined;
+/** One pool per server instance (and per Vercel function instance). */
+export function getDb(): Promise<DB> {
+  shared ??= openDb().catch((e) => {
+    shared = undefined; // try again on the next request
+    throw e;
+  });
+  return shared;
+}
+
+async function init(db: DB) {
+  await db.tx(async (t) => {
+    // Several Vercel instances may start at once: only one sets up the database.
+    await t.q('SELECT pg_advisory_xact_lock(712001)');
+    await migrate(t);
+    const counts = await t.one<{ t: number; p: number }>('SELECT (SELECT COUNT(*) FROM treatments) AS t, (SELECT COUNT(*) FROM products) AS p');
+    if (counts!.t === 0 && counts!.p === 0) await seedCatalogue(t);
+    else await upgradeCatalogue(t);
+  });
 }
 
 const KNOWN_CATEGORIES = TREATMENT_CATEGORIES.map((c) => `'${c.slug}'`).join(',');
 
-/**
- * Bring older databases up to the current catalogue (runs on every start, safe to repeat):
- * - treatments in retired categories (e.g. Hair Removal, Lash) are switched off and hidden;
- * - a database from the first demo catalogue gets the real catalogue added;
- * - once (catalogue v3): featured treatments and opening hours follow the new defaults.
- */
-function upgradeCatalogue(db: DB) {
-  db.transaction(() => {
-    db.exec(`UPDATE treatments SET active = 0, featured = 0 WHERE category NOT IN (${KNOWN_CATEGORIES})`);
-
-    const hasRealCatalogue = (db.prepare("SELECT COUNT(*) AS n FROM treatments WHERE category = 'acne'").get() as { n: number }).n > 0;
-    if (!hasRealCatalogue) {
-      db.exec('UPDATE treatments SET active = 0, featured = 0');
-      const base = (db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS n FROM treatments').get() as { n: number }).n;
-      SEED_TREATMENTS.forEach((t, i) => createTreatment(db, { ...t, active: true }, base + 1 + i));
-    }
-
-    if (!db.prepare("SELECT 1 FROM settings WHERE key = 'catalogue_v3'").get()) {
-      const featured = SEED_TREATMENTS.filter((t) => t.featured).map((t) => t.name);
-      const setFeatured = db.prepare('UPDATE treatments SET featured = ? WHERE name = ? AND active = 1');
-      db.exec('UPDATE treatments SET featured = 0');
-      featured.forEach((name) => setFeatured.run(1, name));
-      const saved = db.prepare("SELECT value FROM settings WHERE key = 'site'").get() as { value: string } | undefined;
-      if (saved) {
-        const site = JSON.parse(saved.value) as Partial<Settings>;
-        site.hours = DEFAULT_SETTINGS.hours;
-        db.prepare("UPDATE settings SET value = ? WHERE key = 'site'").run(JSON.stringify(site));
-      }
-      db.prepare("INSERT INTO settings (key, value) VALUES ('catalogue_v3', '1')").run();
-    }
-  })();
+/** Treatments in retired categories (e.g. Hair Removal, Lash) are switched off and hidden. */
+async function upgradeCatalogue(db: DB) {
+  await db.q(`UPDATE treatments SET active = 0, featured = 0 WHERE category NOT IN (${KNOWN_CATEGORIES}) AND (active = 1 OR featured = 1)`);
 }
 
-function addColumn(db: DB, table: string, column: string, ddl: string) {
-  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
-  if (!cols.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
-}
+const NOW = `to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
-const count = (db: DB, table: string) => (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
-const NOW = `(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`;
-
-function migrate(db: DB) {
-  db.exec(`
+async function migrate(db: DB) {
+  await db.q(`
     CREATE TABLE IF NOT EXISTS treatments (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       slug TEXT NOT NULL UNIQUE,
       name TEXT NOT NULL,
       category TEXT NOT NULL,
@@ -88,7 +133,7 @@ function migrate(db: DB) {
       updated_at TEXT NOT NULL DEFAULT ${NOW}
     );
     CREATE TABLE IF NOT EXISTS products (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       slug TEXT NOT NULL UNIQUE,
       name TEXT NOT NULL,
       category TEXT NOT NULL,
@@ -105,14 +150,14 @@ function migrate(db: DB) {
       updated_at TEXT NOT NULL DEFAULT ${NOW}
     );
     CREATE TABLE IF NOT EXISTS customers (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       phone TEXT NOT NULL UNIQUE,
       name TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT ${NOW},
       updated_at TEXT NOT NULL DEFAULT ${NOW}
     );
     CREATE TABLE IF NOT EXISTS appointments (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       ref TEXT NOT NULL UNIQUE,
       client_ref TEXT UNIQUE,
       customer_id INTEGER NOT NULL REFERENCES customers(id),
@@ -132,8 +177,9 @@ function migrate(db: DB) {
       updated_at TEXT NOT NULL DEFAULT ${NOW}
     );
     CREATE INDEX IF NOT EXISTS idx_appt_date ON appointments(date, status);
+    CREATE INDEX IF NOT EXISTS idx_appt_customer ON appointments(customer_id);
     CREATE TABLE IF NOT EXISTS orders (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       ref TEXT NOT NULL UNIQUE,
       client_ref TEXT UNIQUE,
       customer_id INTEGER NOT NULL REFERENCES customers(id),
@@ -150,8 +196,9 @@ function migrate(db: DB) {
       created_at TEXT NOT NULL DEFAULT ${NOW},
       updated_at TEXT NOT NULL DEFAULT ${NOW}
     );
+    CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id);
     CREATE TABLE IF NOT EXISTS order_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
       product_id INTEGER NOT NULL,
       name TEXT NOT NULL,
@@ -167,13 +214,20 @@ function migrate(db: DB) {
     );
     CREATE TABLE IF NOT EXISTS admin_sessions (
       token TEXT PRIMARY KEY,
-      expires_at INTEGER NOT NULL
+      expires_at BIGINT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS login_attempts (
+      key TEXT PRIMARY KEY,
+      count INTEGER NOT NULL,
+      reset_at BIGINT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS uploads (
+      name TEXT PRIMARY KEY,
+      mime TEXT NOT NULL,
+      data BYTEA NOT NULL,
+      created_at TEXT NOT NULL DEFAULT ${NOW}
     );
   `);
-  addColumn(db, 'treatments', 'suitable_for', "TEXT NOT NULL DEFAULT ''");
-  addColumn(db, 'treatments', 'show_duration', 'INTEGER NOT NULL DEFAULT 1');
-  addColumn(db, 'treatments', 'price_type', "TEXT NOT NULL DEFAULT 'fixed'");
-  addColumn(db, 'appointments', 'price_type', "TEXT NOT NULL DEFAULT 'fixed'");
 }
 
 // ---------- Slugs ----------
@@ -183,26 +237,31 @@ export function slugify(name: string): string {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item';
 }
 
-function uniqueSlug(db: DB, table: 'treatments' | 'products', base: string, excludeId?: number): string {
+async function uniqueSlug(db: DB, table: 'treatments' | 'products', base: string, excludeId?: number): Promise<string> {
   let slug = base;
   for (let i = 2; ; i++) {
-    const row = db.prepare(`SELECT id FROM ${table} WHERE slug = ?`).get(slug) as { id: number } | undefined;
+    const row = await db.one<{ id: number }>(`SELECT id FROM ${table} WHERE slug = ?`, [slug]);
     if (!row || row.id === excludeId) return slug;
     slug = `${base}-${i}`;
   }
 }
 
-// ---------- Seed ----------
+// ---------- Seed and reset ----------
 
-export function seedCatalogue(db: DB, reset = false) {
-  db.transaction(() => {
+/** Add the 13 treatments and 8 demo products. With reset, everything is cleared first. */
+export async function seedCatalogue(db: DB, reset = false) {
+  await db.tx(async (t) => {
     if (reset) {
-      db.exec('DELETE FROM order_items; DELETE FROM orders; DELETE FROM appointments; DELETE FROM customers; DELETE FROM treatments; DELETE FROM products; DELETE FROM settings;');
+      await t.q('TRUNCATE order_items, orders, appointments, customers, treatments, products, settings, admin_sessions, login_attempts, uploads RESTART IDENTITY CASCADE');
     }
-    SEED_TREATMENTS.forEach((t, i) => createTreatment(db, { ...t, active: true }, i));
-    SEED_PRODUCTS.forEach((p, i) => createProduct(db, { ...p, active: true }, i));
-    db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('catalogue_v3', '1')").run();
-  })();
+    for (const [i, x] of SEED_TREATMENTS.entries()) await createTreatment(t, { ...x, active: true }, i);
+    for (const [i, x] of SEED_PRODUCTS.entries()) await createProduct(t, { ...x, active: true }, i);
+  });
+}
+
+/** Remove all bookings, orders and customers. The catalogue, settings and photos stay. */
+export async function clearActivity(db: DB) {
+  await db.q('TRUNCATE order_items, orders, appointments, customers RESTART IDENTITY CASCADE');
 }
 
 // ---------- Treatments ----------
@@ -220,39 +279,40 @@ const toTreatment = (r: TreatmentRow): Treatment => ({
   price: r.price, priceType: r.price_type as PriceType, image: r.image, active: !!r.active, featured: !!r.featured,
 });
 
-export function listTreatments(db: DB, opts: { includeInactive?: boolean; category?: string } = {}): Treatment[] {
-  const where: string[] = [];
+export async function listTreatments(db: DB, opts: { includeInactive?: boolean; category?: string } = {}): Promise<Treatment[]> {
+  const where: string[] = [`category IN (${KNOWN_CATEGORIES})`]; // retired categories are never listed
   const args: unknown[] = [];
-  where.push(`category IN (${KNOWN_CATEGORIES})`); // retired categories are never listed
   if (!opts.includeInactive) where.push('active = 1');
   if (opts.category) { where.push('category = ?'); args.push(opts.category); }
-  const sql = `SELECT * FROM treatments ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY sort_order, id`;
-  return (db.prepare(sql).all(...args) as TreatmentRow[]).map(toTreatment);
+  return (await db.q<TreatmentRow>(`SELECT * FROM treatments WHERE ${where.join(' AND ')} ORDER BY sort_order, id`, args)).map(toTreatment);
 }
 
-export function getTreatment(db: DB, idOrSlug: number | string): Treatment | undefined {
-  const col = typeof idOrSlug === 'number' ? 'id' : 'slug';
-  const r = db.prepare(`SELECT * FROM treatments WHERE ${col} = ?`).get(idOrSlug) as TreatmentRow | undefined;
+const idOrKey = (v: number | string, key: string) => (typeof v === 'number' ? (Number.isSafeInteger(v) && v > 0 && v < 2 ** 31 ? 'id' : null) : key);
+
+export async function getTreatment(db: DB, idOrSlug: number | string): Promise<Treatment | undefined> {
+  const col = idOrKey(idOrSlug, 'slug');
+  if (!col) return undefined;
+  const r = await db.one<TreatmentRow>(`SELECT * FROM treatments WHERE ${col} = ?`, [idOrSlug]);
   return r && toTreatment(r);
 }
 
-export function createTreatment(db: DB, t: TreatmentInput, sortOrder?: number): Treatment {
-  const order = sortOrder ?? (db.prepare('SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM treatments').get() as { n: number }).n;
-  const info = db.prepare(`INSERT INTO treatments (slug, name, category, description, suitable_for, benefits, duration, show_duration, price, price_type, image, active, featured, sort_order)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-    uniqueSlug(db, 'treatments', slugify(t.name)), t.name, t.category, t.description, t.suitableFor, JSON.stringify(t.benefits),
+export async function createTreatment(db: DB, t: TreatmentInput, sortOrder?: number): Promise<Treatment> {
+  const order = sortOrder ?? (await db.one<{ n: number }>('SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM treatments'))!.n;
+  const row = await db.one<{ id: number }>(`INSERT INTO treatments (slug, name, category, description, suitable_for, benefits, duration, show_duration, price, price_type, image, active, featured, sort_order)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`, [
+    await uniqueSlug(db, 'treatments', slugify(t.name)), t.name, t.category, t.description, t.suitableFor, JSON.stringify(t.benefits),
     t.duration, t.showDuration ? 1 : 0, t.price, t.priceType, t.image, t.active ? 1 : 0, t.featured ? 1 : 0, order,
-  );
-  return getTreatment(db, Number(info.lastInsertRowid))!;
+  ]);
+  return (await getTreatment(db, row!.id))!;
 }
 
-export function updateTreatment(db: DB, id: number, patch: Partial<TreatmentInput>): Treatment | undefined {
-  const cur = getTreatment(db, id);
+export async function updateTreatment(db: DB, id: number, patch: Partial<TreatmentInput>): Promise<Treatment | undefined> {
+  const cur = await getTreatment(db, id);
   if (!cur) return undefined;
   const t = { ...cur, ...patch };
-  const slug = patch.name && patch.name !== cur.name ? uniqueSlug(db, 'treatments', slugify(t.name), id) : cur.slug;
-  db.prepare(`UPDATE treatments SET slug=?, name=?, category=?, description=?, suitable_for=?, benefits=?, duration=?, show_duration=?, price=?, price_type=?, image=?, active=?, featured=?, updated_at=${NOW} WHERE id=?`)
-    .run(slug, t.name, t.category, t.description, t.suitableFor, JSON.stringify(t.benefits), t.duration, t.showDuration ? 1 : 0, t.price, t.priceType, t.image, t.active ? 1 : 0, t.featured ? 1 : 0, id);
+  const slug = patch.name && patch.name !== cur.name ? await uniqueSlug(db, 'treatments', slugify(t.name), id) : cur.slug;
+  await db.q(`UPDATE treatments SET slug=?, name=?, category=?, description=?, suitable_for=?, benefits=?, duration=?, show_duration=?, price=?, price_type=?, image=?, active=?, featured=?, updated_at=${NOW} WHERE id=?`,
+    [slug, t.name, t.category, t.description, t.suitableFor, JSON.stringify(t.benefits), t.duration, t.showDuration ? 1 : 0, t.price, t.priceType, t.image, t.active ? 1 : 0, t.featured ? 1 : 0, id]);
   return getTreatment(db, id);
 }
 
@@ -271,52 +331,53 @@ const toProduct = (r: ProductRow): Product => ({
   available: !!r.available, active: !!r.active, featured: !!r.featured,
 });
 
-export function listProducts(db: DB, opts: { includeInactive?: boolean; category?: string } = {}): Product[] {
+export async function listProducts(db: DB, opts: { includeInactive?: boolean; category?: string } = {}): Promise<Product[]> {
   const where: string[] = [];
   const args: unknown[] = [];
   if (!opts.includeInactive) where.push('active = 1');
   if (opts.category) { where.push('category = ?'); args.push(opts.category); }
   const sql = `SELECT * FROM products ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY sort_order, id`;
-  return (db.prepare(sql).all(...args) as ProductRow[]).map(toProduct);
+  return (await db.q<ProductRow>(sql, args)).map(toProduct);
 }
 
-export function getProduct(db: DB, idOrSlug: number | string): Product | undefined {
-  const col = typeof idOrSlug === 'number' ? 'id' : 'slug';
-  const r = db.prepare(`SELECT * FROM products WHERE ${col} = ?`).get(idOrSlug) as ProductRow | undefined;
+export async function getProduct(db: DB, idOrSlug: number | string): Promise<Product | undefined> {
+  const col = idOrKey(idOrSlug, 'slug');
+  if (!col) return undefined;
+  const r = await db.one<ProductRow>(`SELECT * FROM products WHERE ${col} = ?`, [idOrSlug]);
   return r && toProduct(r);
 }
 
-export function createProduct(db: DB, p: ProductInput, sortOrder?: number): Product {
-  const order = sortOrder ?? (db.prepare('SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM products').get() as { n: number }).n;
-  const info = db.prepare(`INSERT INTO products (slug, name, category, description, benefits, size, price, image, available, active, featured, sort_order)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-    uniqueSlug(db, 'products', slugify(p.name)), p.name, p.category, p.description, JSON.stringify(p.benefits), p.size,
+export async function createProduct(db: DB, p: ProductInput, sortOrder?: number): Promise<Product> {
+  const order = sortOrder ?? (await db.one<{ n: number }>('SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM products'))!.n;
+  const row = await db.one<{ id: number }>(`INSERT INTO products (slug, name, category, description, benefits, size, price, image, available, active, featured, sort_order)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`, [
+    await uniqueSlug(db, 'products', slugify(p.name)), p.name, p.category, p.description, JSON.stringify(p.benefits), p.size,
     p.price, p.image, p.available ? 1 : 0, p.active ? 1 : 0, p.featured ? 1 : 0, order,
-  );
-  return getProduct(db, Number(info.lastInsertRowid))!;
+  ]);
+  return (await getProduct(db, row!.id))!;
 }
 
-export function updateProduct(db: DB, id: number, patch: Partial<ProductInput>): Product | undefined {
-  const cur = getProduct(db, id);
+export async function updateProduct(db: DB, id: number, patch: Partial<ProductInput>): Promise<Product | undefined> {
+  const cur = await getProduct(db, id);
   if (!cur) return undefined;
   const p = { ...cur, ...patch };
-  const slug = patch.name && patch.name !== cur.name ? uniqueSlug(db, 'products', slugify(p.name), id) : cur.slug;
-  db.prepare(`UPDATE products SET slug=?, name=?, category=?, description=?, benefits=?, size=?, price=?, image=?, available=?, active=?, featured=?, updated_at=${NOW} WHERE id=?`)
-    .run(slug, p.name, p.category, p.description, JSON.stringify(p.benefits), p.size, p.price, p.image, p.available ? 1 : 0, p.active ? 1 : 0, p.featured ? 1 : 0, id);
+  const slug = patch.name && patch.name !== cur.name ? await uniqueSlug(db, 'products', slugify(p.name), id) : cur.slug;
+  await db.q(`UPDATE products SET slug=?, name=?, category=?, description=?, benefits=?, size=?, price=?, image=?, available=?, active=?, featured=?, updated_at=${NOW} WHERE id=?`,
+    [slug, p.name, p.category, p.description, JSON.stringify(p.benefits), p.size, p.price, p.image, p.available ? 1 : 0, p.active ? 1 : 0, p.featured ? 1 : 0, id]);
   return getProduct(db, id);
 }
 
 // ---------- Settings ----------
 
-export function getSettings(db: DB): Settings {
-  const r = db.prepare("SELECT value FROM settings WHERE key = 'site'").get() as { value: string } | undefined;
+export async function getSettings(db: DB): Promise<Settings> {
+  const r = await db.one<{ value: string }>("SELECT value FROM settings WHERE key = 'site'");
   if (!r) return structuredClone(DEFAULT_SETTINGS);
   const saved = JSON.parse(r.value) as Partial<Settings>;
   return { ...structuredClone(DEFAULT_SETTINGS), ...saved, business: { ...DEFAULT_SETTINGS.business, ...saved.business } };
 }
 
-export function saveSettings(db: DB, s: Settings): Settings {
-  db.prepare("INSERT INTO settings (key, value) VALUES ('site', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(s));
+export async function saveSettings(db: DB, s: Settings): Promise<Settings> {
+  await db.q("INSERT INTO settings (key, value) VALUES ('site', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", [JSON.stringify(s)]);
   return getSettings(db);
 }
 
@@ -331,49 +392,50 @@ function randomRef(prefix: string): string {
   return `${prefix}-${s}`;
 }
 
-function uniqueRef(db: DB, table: 'appointments' | 'orders', prefix: string): string {
+async function uniqueRef(db: DB, table: 'appointments' | 'orders', prefix: string): Promise<string> {
   for (;;) {
     const ref = randomRef(prefix);
-    if (!db.prepare(`SELECT 1 FROM ${table} WHERE ref = ?`).get(ref)) return ref;
+    if (!(await db.one(`SELECT 1 FROM ${table} WHERE ref = ?`, [ref]))) return ref;
   }
 }
 
 // ---------- Customers ----------
 
-export function upsertCustomer(db: DB, name: string, phone: string): number {
-  const key = normalisePhone(phone);
-  const row = db.prepare('SELECT id FROM customers WHERE phone = ?').get(key) as { id: number } | undefined;
-  if (row) {
-    db.prepare(`UPDATE customers SET name = ?, updated_at = ${NOW} WHERE id = ?`).run(name, row.id);
-    return row.id;
-  }
-  return Number(db.prepare('INSERT INTO customers (phone, name) VALUES (?, ?)').run(key, name).lastInsertRowid);
+export async function upsertCustomer(db: DB, name: string, phone: string): Promise<number> {
+  const row = await db.one<{ id: number }>(
+    `INSERT INTO customers (phone, name) VALUES (?, ?) ON CONFLICT (phone) DO UPDATE SET name = excluded.name, updated_at = ${NOW} RETURNING id`,
+    [normalisePhone(phone), name],
+  );
+  return row!.id;
 }
 
 interface CustomerRow { id: number; name: string; phone: string; created_at: string; appointment_count: number; order_count: number; last_activity: string | null }
 
 const CUSTOMER_SQL = `
-  SELECT c.id, c.name, c.phone, c.created_at,
-    (SELECT COUNT(*) FROM appointments a WHERE a.customer_id = c.id) AS appointment_count,
-    (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id) AS order_count,
-    MAX(COALESCE((SELECT MAX(created_at) FROM appointments a WHERE a.customer_id = c.id), ''),
-        COALESCE((SELECT MAX(created_at) FROM orders o WHERE o.customer_id = c.id), '')) AS last_activity
-  FROM customers c`;
+  SELECT * FROM (
+    SELECT c.id, c.name, c.phone, c.created_at,
+      (SELECT COUNT(*) FROM appointments a WHERE a.customer_id = c.id) AS appointment_count,
+      (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id) AS order_count,
+      NULLIF(GREATEST(COALESCE((SELECT MAX(created_at) FROM appointments a WHERE a.customer_id = c.id), ''),
+                      COALESCE((SELECT MAX(created_at) FROM orders o WHERE o.customer_id = c.id), '')), '') AS last_activity
+    FROM customers c
+  ) x`;
 
 const toCustomer = (r: CustomerRow): Customer => ({
   id: r.id, name: r.name, phone: r.phone, createdAt: r.created_at,
   appointmentCount: r.appointment_count, orderCount: r.order_count, lastActivity: r.last_activity || null,
 });
 
-export function listCustomers(db: DB, q?: string): Customer[] {
+export async function listCustomers(db: DB, q?: string): Promise<Customer[]> {
   const rows = q
-    ? db.prepare(`${CUSTOMER_SQL} WHERE c.name LIKE ? OR c.phone LIKE ? ORDER BY last_activity DESC`).all(`%${q}%`, `%${normalisePhone(q) || q}%`)
-    : db.prepare(`${CUSTOMER_SQL} ORDER BY last_activity DESC`).all();
-  return (rows as CustomerRow[]).map(toCustomer);
+    ? await db.q<CustomerRow>(`${CUSTOMER_SQL} WHERE name ILIKE ? OR phone LIKE ? ORDER BY last_activity DESC NULLS LAST, id DESC`, [`%${q}%`, `%${normalisePhone(q) || q}%`])
+    : await db.q<CustomerRow>(`${CUSTOMER_SQL} ORDER BY last_activity DESC NULLS LAST, id DESC`);
+  return rows.map(toCustomer);
 }
 
-export function getCustomer(db: DB, id: number): Customer | undefined {
-  const r = db.prepare(`${CUSTOMER_SQL} WHERE c.id = ?`).get(id) as CustomerRow | undefined;
+export async function getCustomer(db: DB, id: number): Promise<Customer | undefined> {
+  if (!idOrKey(id, '')) return undefined;
+  const r = await db.one<CustomerRow>(`${CUSTOMER_SQL} WHERE id = ?`, [id]);
   return r && toCustomer(r);
 }
 
@@ -392,18 +454,19 @@ const toAppointment = (r: AppointmentRow): Appointment => ({
   createdAt: r.created_at, updatedAt: r.updated_at,
 });
 
-export function getAppointment(db: DB, idOrRef: number | string): Appointment | undefined {
-  const col = typeof idOrRef === 'number' ? 'id' : 'ref';
-  const r = db.prepare(`SELECT * FROM appointments WHERE ${col} = ?`).get(idOrRef) as AppointmentRow | undefined;
+export async function getAppointment(db: DB, idOrRef: number | string): Promise<Appointment | undefined> {
+  const col = idOrKey(idOrRef, 'ref');
+  if (!col) return undefined;
+  const r = await db.one<AppointmentRow>(`SELECT * FROM appointments WHERE ${col} = ?`, [idOrRef]);
   return r && toAppointment(r);
 }
 
-export function getAppointmentByClientRef(db: DB, clientRef: string): Appointment | undefined {
-  const r = db.prepare('SELECT * FROM appointments WHERE client_ref = ?').get(clientRef) as AppointmentRow | undefined;
+export async function getAppointmentByClientRef(db: DB, clientRef: string): Promise<Appointment | undefined> {
+  const r = await db.one<AppointmentRow>('SELECT * FROM appointments WHERE client_ref = ?', [clientRef]);
   return r && toAppointment(r);
 }
 
-export function listAppointments(db: DB, f: { status?: AppointmentStatus; date?: string; from?: string; customerId?: number } = {}): Appointment[] {
+export async function listAppointments(db: DB, f: { status?: AppointmentStatus; date?: string; from?: string; customerId?: number } = {}): Promise<Appointment[]> {
   const where: string[] = [];
   const args: unknown[] = [];
   if (f.status) { where.push('status = ?'); args.push(f.status); }
@@ -411,16 +474,21 @@ export function listAppointments(db: DB, f: { status?: AppointmentStatus; date?:
   if (f.from) { where.push('date >= ?'); args.push(f.from); }
   if (f.customerId) { where.push('customer_id = ?'); args.push(f.customerId); }
   const sql = `SELECT * FROM appointments ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY date, time, id`;
-  return (db.prepare(sql).all(...args) as AppointmentRow[]).map(toAppointment);
+  return (await db.q<AppointmentRow>(sql, args)).map(toAppointment);
 }
 
-export function confirmedOnDate(db: DB, date: string): { id: number; time: string; duration: number }[] {
-  return db.prepare("SELECT id, time, duration FROM appointments WHERE date = ? AND status = 'confirmed'").all(date) as never;
+export async function confirmedOnDate(db: DB, date: string): Promise<{ id: number; time: string; duration: number }[]> {
+  return db.q("SELECT id, time, duration FROM appointments WHERE date = ? AND status = 'confirmed'", [date]);
 }
 
 /** A confirmed appointment on the same date whose time overlaps, if any. */
-export function findConfirmedConflict(db: DB, date: string, time: string, duration: number, excludeId?: number) {
-  return confirmedOnDate(db, date).find((a) => a.id !== excludeId && overlaps(a.time, a.duration, time, duration));
+export async function findConfirmedConflict(db: DB, date: string, time: string, duration: number, excludeId?: number) {
+  return (await confirmedOnDate(db, date)).find((a) => a.id !== excludeId && overlaps(a.time, a.duration, time, duration));
+}
+
+/** Serialise bookings and approvals for one date until the transaction ends (prevents double-booking). */
+export async function lockDate(db: DB, date: string) {
+  await db.q("SELECT pg_advisory_xact_lock(712002, hashtext(?))", [date]);
 }
 
 export interface NewAppointment {
@@ -428,23 +496,23 @@ export interface NewAppointment {
   duration: number; price: number; priceType: PriceType; date: string; time: string; remarks: string | null;
 }
 
-export function insertAppointment(db: DB, a: NewAppointment): Appointment {
-  return db.transaction(() => {
-    const customerId = upsertCustomer(db, a.customerName, a.phone);
-    const ref = uniqueRef(db, 'appointments', 'JB');
-    db.prepare(`INSERT INTO appointments (ref, client_ref, customer_id, customer_name, phone, treatment_id, treatment_name, duration, price, price_type, date, time, remarks)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+export async function insertAppointment(db: DB, a: NewAppointment): Promise<Appointment> {
+  return db.tx(async (t) => {
+    const customerId = await upsertCustomer(t, a.customerName, a.phone);
+    const ref = await uniqueRef(t, 'appointments', 'JB');
+    await t.q(`INSERT INTO appointments (ref, client_ref, customer_id, customer_name, phone, treatment_id, treatment_name, duration, price, price_type, date, time, remarks)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
       ref, a.clientRef, customerId, a.customerName, a.phone, a.treatmentId, a.treatmentName, a.duration, a.price, a.priceType, a.date, a.time, a.remarks,
-    );
-    return getAppointment(db, ref)!;
-  })();
+    ]);
+    return (await getAppointment(t, ref))!;
+  });
 }
 
-export function updateAppointmentStatus(db: DB, id: number, status: AppointmentStatus, adminNote?: string | null): Appointment | undefined {
+export async function updateAppointmentStatus(db: DB, id: number, status: AppointmentStatus, adminNote?: string | null): Promise<Appointment | undefined> {
   if (adminNote !== undefined) {
-    db.prepare(`UPDATE appointments SET status = ?, admin_note = ?, updated_at = ${NOW} WHERE id = ?`).run(status, adminNote, id);
+    await db.q(`UPDATE appointments SET status = ?, admin_note = ?, updated_at = ${NOW} WHERE id = ?`, [status, adminNote, id]);
   } else {
-    db.prepare(`UPDATE appointments SET status = ?, updated_at = ${NOW} WHERE id = ?`).run(status, id);
+    await db.q(`UPDATE appointments SET status = ?, updated_at = ${NOW} WHERE id = ?`, [status, id]);
   }
   return getAppointment(db, id);
 }
@@ -456,37 +524,42 @@ interface OrderRow {
   address: string | null; remarks: string | null; subtotal: number; delivery_fee: number; total: number;
   payment_method: string; status: OrderStatus; created_at: string; updated_at: string;
 }
-interface ItemRow { product_id: number; name: string; size: string; unit_price: number; quantity: number; line_total: number }
+interface ItemRow { order_id: number; product_id: number; name: string; size: string; unit_price: number; quantity: number; line_total: number }
 
-function toOrder(db: DB, r: OrderRow): Order {
-  const items = (db.prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id').all(r.id) as ItemRow[]).map((i) => ({
-    productId: i.product_id, name: i.name, size: i.size, unitPrice: i.unit_price, quantity: i.quantity, lineTotal: i.line_total,
-  }));
-  return {
+/** Turn order rows into orders, loading all their items in one query. */
+async function toOrders(db: DB, rows: OrderRow[]): Promise<Order[]> {
+  if (!rows.length) return [];
+  const items = await db.q<ItemRow>('SELECT * FROM order_items WHERE order_id = ANY(?::int[]) ORDER BY id', [rows.map((r) => r.id)]);
+  return rows.map((r) => ({
     id: r.id, ref: r.ref, customerId: r.customer_id, customerName: r.customer_name, phone: r.phone, fulfilment: r.fulfilment,
-    address: r.address, remarks: r.remarks, items, subtotal: r.subtotal, deliveryFee: r.delivery_fee, total: r.total,
+    address: r.address, remarks: r.remarks,
+    items: items.filter((i) => i.order_id === r.id).map((i) => ({
+      productId: i.product_id, name: i.name, size: i.size, unitPrice: i.unit_price, quantity: i.quantity, lineTotal: i.line_total,
+    })),
+    subtotal: r.subtotal, deliveryFee: r.delivery_fee, total: r.total,
     paymentMethod: r.payment_method, status: r.status, createdAt: r.created_at, updatedAt: r.updated_at,
-  };
+  }));
 }
 
-export function getOrder(db: DB, idOrRef: number | string): Order | undefined {
-  const col = typeof idOrRef === 'number' ? 'id' : 'ref';
-  const r = db.prepare(`SELECT * FROM orders WHERE ${col} = ?`).get(idOrRef) as OrderRow | undefined;
-  return r && toOrder(db, r);
+export async function getOrder(db: DB, idOrRef: number | string): Promise<Order | undefined> {
+  const col = idOrKey(idOrRef, 'ref');
+  if (!col) return undefined;
+  const r = await db.one<OrderRow>(`SELECT * FROM orders WHERE ${col} = ?`, [idOrRef]);
+  return r && (await toOrders(db, [r]))[0];
 }
 
-export function getOrderByClientRef(db: DB, clientRef: string): Order | undefined {
-  const r = db.prepare('SELECT * FROM orders WHERE client_ref = ?').get(clientRef) as OrderRow | undefined;
-  return r && toOrder(db, r);
+export async function getOrderByClientRef(db: DB, clientRef: string): Promise<Order | undefined> {
+  const r = await db.one<OrderRow>('SELECT * FROM orders WHERE client_ref = ?', [clientRef]);
+  return r && (await toOrders(db, [r]))[0];
 }
 
-export function listOrders(db: DB, f: { status?: OrderStatus; customerId?: number } = {}): Order[] {
+export async function listOrders(db: DB, f: { status?: OrderStatus; customerId?: number } = {}): Promise<Order[]> {
   const where: string[] = [];
   const args: unknown[] = [];
   if (f.status) { where.push('status = ?'); args.push(f.status); }
   if (f.customerId) { where.push('customer_id = ?'); args.push(f.customerId); }
   const sql = `SELECT * FROM orders ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC, id DESC`;
-  return (db.prepare(sql).all(...args) as OrderRow[]).map((r) => toOrder(db, r));
+  return toOrders(db, await db.q<OrderRow>(sql, args));
 }
 
 export interface NewOrder {
@@ -494,31 +567,41 @@ export interface NewOrder {
   remarks: string | null; items: OrderItem[]; subtotal: number; deliveryFee: number; total: number; paymentMethod: string;
 }
 
-export function insertOrder(db: DB, o: NewOrder): Order {
-  return db.transaction(() => {
-    const customerId = upsertCustomer(db, o.customerName, o.phone);
-    const ref = uniqueRef(db, 'orders', 'JO');
-    const info = db.prepare(`INSERT INTO orders (ref, client_ref, customer_id, customer_name, phone, fulfilment, address, remarks, subtotal, delivery_fee, total, payment_method)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+export async function insertOrder(db: DB, o: NewOrder): Promise<Order> {
+  return db.tx(async (t) => {
+    const customerId = await upsertCustomer(t, o.customerName, o.phone);
+    const ref = await uniqueRef(t, 'orders', 'JO');
+    const row = await t.one<{ id: number }>(`INSERT INTO orders (ref, client_ref, customer_id, customer_name, phone, fulfilment, address, remarks, subtotal, delivery_fee, total, payment_method)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`, [
       ref, o.clientRef, customerId, o.customerName, o.phone, o.fulfilment, o.address, o.remarks, o.subtotal, o.deliveryFee, o.total, o.paymentMethod,
-    );
-    const ins = db.prepare('INSERT INTO order_items (order_id, product_id, name, size, unit_price, quantity, line_total) VALUES (?, ?, ?, ?, ?, ?, ?)');
-    for (const i of o.items) ins.run(info.lastInsertRowid, i.productId, i.name, i.size, i.unitPrice, i.quantity, i.lineTotal);
-    return getOrder(db, ref)!;
-  })();
+    ]);
+    for (const i of o.items) {
+      await t.q('INSERT INTO order_items (order_id, product_id, name, size, unit_price, quantity, line_total) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [row!.id, i.productId, i.name, i.size, i.unitPrice, i.quantity, i.lineTotal]);
+    }
+    return (await getOrder(t, ref))!;
+  });
 }
 
-export function updateOrderStatus(db: DB, id: number, status: OrderStatus): Order | undefined {
-  db.prepare(`UPDATE orders SET status = ?, updated_at = ${NOW} WHERE id = ?`).run(status, id);
+export async function updateOrderStatus(db: DB, id: number, status: OrderStatus): Promise<Order | undefined> {
+  if (!idOrKey(id, '')) return undefined;
+  await db.q(`UPDATE orders SET status = ?, updated_at = ${NOW} WHERE id = ?`, [status, id]);
   return getOrder(db, id);
 }
 
 // ---------- Dashboard ----------
 
-export function dashboardStats(db: DB) {
-  const n = (sql: string) => (db.prepare(sql).get() as { n: number }).n;
-  const recentAppointments = (db.prepare('SELECT * FROM appointments ORDER BY created_at DESC, id DESC LIMIT 8').all() as AppointmentRow[]).map(toAppointment);
-  const recentOrders = (db.prepare('SELECT * FROM orders ORDER BY created_at DESC, id DESC LIMIT 8').all() as OrderRow[]).map((r) => toOrder(db, r));
+export async function dashboardStats(db: DB) {
+  const [counts, recentAppointments, recentOrders] = await Promise.all([
+    db.one<Record<string, number>>(`SELECT
+      (SELECT COUNT(*) FROM appointments) AS total_appointments,
+      (SELECT COUNT(*) FROM appointments WHERE status = 'pending') AS pending_appointments,
+      (SELECT COUNT(*) FROM appointments WHERE status = 'confirmed') AS confirmed_appointments,
+      (SELECT COUNT(*) FROM orders) AS total_orders,
+      (SELECT COUNT(*) FROM orders WHERE status = 'pending') AS pending_orders`),
+    db.q<AppointmentRow>('SELECT * FROM appointments ORDER BY created_at DESC, id DESC LIMIT 8').then((r) => r.map(toAppointment)),
+    db.q<OrderRow>('SELECT * FROM orders ORDER BY created_at DESC, id DESC LIMIT 8').then((r) => toOrders(db, r)),
+  ]);
   const activity = [
     ...recentAppointments.map((a) => ({
       kind: 'appointment' as const, id: a.id, ref: a.ref, at: a.updatedAt, status: a.status as string,
@@ -530,31 +613,62 @@ export function dashboardStats(db: DB) {
     })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10);
   return {
-    totalAppointments: n('SELECT COUNT(*) AS n FROM appointments'),
-    pendingAppointments: n("SELECT COUNT(*) AS n FROM appointments WHERE status = 'pending'"),
-    confirmedAppointments: n("SELECT COUNT(*) AS n FROM appointments WHERE status = 'confirmed'"),
-    totalOrders: n('SELECT COUNT(*) AS n FROM orders'),
-    pendingOrders: n("SELECT COUNT(*) AS n FROM orders WHERE status = 'pending'"),
+    totalAppointments: counts!.total_appointments,
+    pendingAppointments: counts!.pending_appointments,
+    confirmedAppointments: counts!.confirmed_appointments,
+    totalOrders: counts!.total_orders,
+    pendingOrders: counts!.pending_orders,
     activity,
   };
 }
 
-// ---------- Admin sessions ----------
+// ---------- Admin sessions and sign-in limits ----------
 
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
-export function createSession(db: DB): string {
+export async function createSession(db: DB): Promise<string> {
   const token = crypto.randomBytes(32).toString('hex');
-  db.prepare('DELETE FROM admin_sessions WHERE expires_at < ?').run(Date.now());
-  db.prepare('INSERT INTO admin_sessions (token, expires_at) VALUES (?, ?)').run(token, Date.now() + SESSION_TTL_MS);
+  await db.q('DELETE FROM admin_sessions WHERE expires_at < ?', [Date.now()]);
+  await db.q('INSERT INTO admin_sessions (token, expires_at) VALUES (?, ?)', [token, Date.now() + SESSION_TTL_MS]);
   return token;
 }
 
-export function isValidSession(db: DB, token: string): boolean {
-  const r = db.prepare('SELECT expires_at FROM admin_sessions WHERE token = ?').get(token) as { expires_at: number } | undefined;
-  return !!r && r.expires_at > Date.now();
+export async function isValidSession(db: DB, token: string): Promise<boolean> {
+  const r = await db.one<{ expires_at: number }>('SELECT expires_at FROM admin_sessions WHERE token = ?', [token]);
+  return !!r && Number(r.expires_at) > Date.now();
 }
 
-export function deleteSession(db: DB, token: string) {
-  db.prepare('DELETE FROM admin_sessions WHERE token = ?').run(token);
+export async function deleteSession(db: DB, token: string) {
+  await db.q('DELETE FROM admin_sessions WHERE token = ?', [token]);
+}
+
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+
+/** Failed sign-ins for this key in the current window. */
+export async function loginFailures(db: DB, key: string): Promise<number> {
+  const r = await db.one<{ count: number; reset_at: number }>('SELECT count, reset_at FROM login_attempts WHERE key = ?', [key]);
+  return r && Number(r.reset_at) > Date.now() ? r.count : 0;
+}
+
+export async function recordLoginFailure(db: DB, key: string) {
+  const t = Date.now();
+  await db.q(`INSERT INTO login_attempts (key, count, reset_at) VALUES (?, 1, ?)
+    ON CONFLICT (key) DO UPDATE SET
+      count = CASE WHEN login_attempts.reset_at > ? THEN login_attempts.count + 1 ELSE 1 END,
+      reset_at = CASE WHEN login_attempts.reset_at > ? THEN login_attempts.reset_at ELSE excluded.reset_at END`,
+  [key, t + LOGIN_WINDOW_MS, t, t]);
+}
+
+export async function clearLoginFailures(db: DB, key: string) {
+  await db.q('DELETE FROM login_attempts WHERE key = ? OR reset_at < ?', [key, Date.now()]);
+}
+
+// ---------- Uploaded images ----------
+
+export async function saveUpload(db: DB, name: string, mime: string, data: Buffer) {
+  await db.q('INSERT INTO uploads (name, mime, data) VALUES (?, ?, ?)', [name, mime, data]);
+}
+
+export async function getUpload(db: DB, name: string): Promise<{ mime: string; data: Buffer } | undefined> {
+  return db.one('SELECT mime, data FROM uploads WHERE name = ?', [name]);
 }

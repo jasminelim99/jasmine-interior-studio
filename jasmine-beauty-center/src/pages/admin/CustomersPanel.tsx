@@ -33,7 +33,7 @@ function CustomerList() {
           <tbody>
             {list.map((c) => (
               <tr key={c.id}>
-                <td>{c.name}</td>
+                <td><Link to={`/admin/customers/${c.id}`}>{c.name}</Link></td>
                 <td>{c.phone}</td>
                 <td>{c.appointmentCount}</td>
                 <td>{c.orderCount}</td>

@@ -5,29 +5,31 @@
   "description": "Jasmine Beauty Center: website, appointment booking, product ordering and admin dashboard",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k -n api,web -c yellow,magenta \"tsx watch server/index.ts\" \"vite\"",
+    "dev": "concurrently -k -n api,web -c yellow,magenta \"node --env-file-if-exists=.env --import tsx --watch server/index.ts\" \"vite\"",
     "build": "tsc -p tsconfig.json && vite build",
-    "start": "NODE_ENV=production tsx server/index.ts",
-    "seed": "tsx server/seed.ts --reset",
-    "test": "node --import tsx --test tests/api.test.ts"
+    "start": "NODE_ENV=production node --env-file-if-exists=.env --import tsx server/index.ts",
+    "db:setup": "node --env-file-if-exists=.env --import tsx server/db-tools.ts setup",
+    "db:clear-activity": "node --env-file-if-exists=.env --import tsx server/db-tools.ts clear-activity",
+    "db:reset": "node --env-file-if-exists=.env --import tsx server/db-tools.ts reset",
+    "test": "node --env-file-if-exists=.env --import tsx --test tests/api.test.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": "24.x"
   },
   "dependencies": {
     "@fontsource-variable/jost": "^5.3.1",
     "@fontsource/cormorant-garamond": "^5.3.1",
-    "better-sqlite3": "^13.2.0",
     "express": "^5.3.0",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
     "tsx": "^4.23.15"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^9.6.0",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

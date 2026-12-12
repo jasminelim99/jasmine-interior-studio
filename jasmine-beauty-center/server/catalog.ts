@@ -1,6 +1,6 @@
 // TREATMENT CATALOGUE, transcribed from the Jasmine Beauty Center catalogues
 // (Facial Treatment, Acne Treatment, Skin Rejuvenation).
-// Seeded into an empty database on first start (or with `npm run seed`). After that,
+// Seeded into an empty database on first start (or with `npm run db:reset`). After that,
 // treatments are managed from the admin dashboard.
 //
 // Where a catalogue gives no duration, `duration` is only an internal estimate used to plan

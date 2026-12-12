@@ -1,8 +1,5 @@
 node_modules
 dist
-data/*.db
-data/*.db-*
-data/uploads
 *.log
 .env
 .env.*
@@ -11,3 +8,4 @@ data/uploads
 *.local
 test-results
 .DS_Store
+data/
