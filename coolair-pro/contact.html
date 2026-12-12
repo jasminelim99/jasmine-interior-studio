@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Contact &amp; Book a Service | CoolAir Pro, Miri, Sarawak</title>
-  <meta name="description" content="Contact CoolAir Pro or send a service enquiry for aircond cleaning, repair or installation in Miri, Sarawak. We will contact you to confirm availability.">
+  <meta name="description" content="Contact CoolAir Pro for aircond cleaning, repair or installation in Miri, Sarawak. Call or book on WhatsApp: 018-204 4589.">
   <meta name="theme-color" content="#17365D">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CoolAir Pro">
   <meta property="og:title" content="Contact &amp; Book a Service | CoolAir Pro">
-  <meta property="og:description" content="Send a service enquiry for aircond cleaning, repair or installation in Miri, Sarawak.">
+  <meta property="og:description" content="Book aircond cleaning, repair or installation in Miri, Sarawak on WhatsApp.">
   <meta property="og:image" content="assets/images/og-image.jpg">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,104 +32,33 @@
     </section>
 
     <section class="section">
-      <div class="container contact-layout">
-        <!-- Contact details -->
-        <div>
-          <h2 class="contact-title">Contact</h2>
-          <ul class="contact-list">
-            <li class="contact-item">
-              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-phone"></use></svg></span>
-              <div><h3>Phone</h3><p data-bind="phone"></p></div>
-            </li>
-            <li class="contact-item">
-              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chat"></use></svg></span>
-              <div><h3>WhatsApp</h3><p data-bind="whatsapp"></p></div>
-            </li>
-            <li class="contact-item">
-              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-mail"></use></svg></span>
-              <div><h3>Email</h3><p data-bind="email"></p></div>
-            </li>
-            <li class="contact-item">
-              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-pin"></use></svg></span>
-              <div><h3>Service area</h3><p>Miri, Sarawak</p><p data-bind="address"></p></div>
-            </li>
-          </ul>
-
-          <a class="btn btn-whatsapp btn-block contact-wa" data-whatsapp href="#"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chat"></use></svg>WhatsApp Us</a>
-        </div>
-
-        <!-- Enquiry form -->
-        <div class="card form-card" id="enquiry">
-          <div id="enquiry-wrap">
-            <form id="enquiry-form" novalidate>
-              <h2>Book a Service</h2>
-              <p class="form-intro">Fields marked <span class="req">*</span> are required.</p>
-
-              <div data-form-alert aria-live="assertive"></div>
-
-              <div class="form-grid">
-                <div class="field">
-                  <label for="f-name">Customer name <span class="req" aria-hidden="true">*</span></label>
-                  <input id="f-name" name="name" type="text" autocomplete="name" required aria-describedby="e-name">
-                  <p class="error-text" id="e-name"></p>
-                </div>
-                <div class="field">
-                  <label for="f-phone">Phone number <span class="req" aria-hidden="true">*</span></label>
-                  <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 012-345 6789" required aria-describedby="e-phone">
-                  <p class="error-text" id="e-phone"></p>
-                </div>
-                <div class="field span-2">
-                  <label for="f-service">Service type <span class="req" aria-hidden="true">*</span></label>
-                  <select id="f-service" name="service" required aria-describedby="e-service">
-                    <option value="">Select a service</option>
-                    <option>Aircond Cleaning</option>
-                    <option>Aircond Chemical Cleaning</option>
-                    <option>Aircond Repair</option>
-                    <option>Aircond Installation</option>
-                    <option>Not sure / Other</option>
-                  </select>
-                  <p class="error-text" id="e-service"></p>
-                </div>
-                <div class="field">
-                  <label for="f-date">Preferred date <span class="req" aria-hidden="true">*</span></label>
-                  <input id="f-date" name="date" type="date" required aria-describedby="e-date">
-                  <p class="error-text" id="e-date"></p>
-                </div>
-                <div class="field">
-                  <label for="f-time">Preferred time <span class="req" aria-hidden="true">*</span></label>
-                  <select id="f-time" name="time" required aria-describedby="e-time">
-                    <option value="">Select a time</option>
-                    <option>Morning</option>
-                    <option>Afternoon</option>
-                    <option>Evening</option>
-                    <option>Any time</option>
-                  </select>
-                  <p class="error-text" id="e-time"></p>
-                </div>
-                <div class="field span-2">
-                  <label for="f-area">Address / Area <span class="req" aria-hidden="true">*</span></label>
-                  <input id="f-area" name="area" type="text" autocomplete="street-address" placeholder="e.g. Taman, street or area in Miri" required aria-describedby="e-area">
-                  <p class="error-text" id="e-area"></p>
-                </div>
-                <div class="field span-2">
-                  <label for="f-remarks">Additional remarks <span class="opt">(optional)</span></label>
-                  <textarea id="f-remarks" name="remarks" maxlength="1000" placeholder="e.g. number of units or the problem" aria-describedby="e-remarks"></textarea>
-                  <p class="error-text" id="e-remarks"></p>
-                </div>
-                <!-- Spam trap: hidden from people -->
-                <div class="hp-field" aria-hidden="true">
-                  <label for="f-company">Company</label>
-                  <input id="f-company" name="company" type="text" tabindex="-1" autocomplete="off">
-                </div>
-              </div>
-
-              <div class="form-footer">
-                <button type="submit" class="btn btn-primary btn-block">Submit Enquiry
-                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow"></use></svg></button>
-                <p class="small">This is an enquiry. We'll contact you to confirm your appointment.</p>
-              </div>
-            </form>
-          </div>
+      <div class="container contact-simple">
+        <h2 class="contact-title">Contact</h2>
+        <ul class="contact-list">
+          <li class="contact-item">
+            <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-phone"></use></svg></span>
+            <div><h3>Phone</h3><p data-bind="phone"></p></div>
+          </li>
+          <li class="contact-item">
+            <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chat"></use></svg></span>
+            <div><h3>WhatsApp</h3><p data-bind="whatsapp"></p></div>
+          </li>
+          <li class="contact-item">
+            <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-mail"></use></svg></span>
+            <div><h3>Email</h3><p data-bind="email"></p></div>
+          </li>
+          <li class="contact-item">
+            <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-pin"></use></svg></span>
+            <div><h3>Service Area</h3><p data-bind="area">Miri, Sarawak</p></div>
+          </li>
+          <li class="contact-item">
+            <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-clock"></use></svg></span>
+            <div><h3>Business Hours</h3><p data-bind="hours"></p></div>
+          </li>
+        </ul>
+        <div class="btn-row contact-actions">
+          <a class="btn btn-primary" href="contact.html" data-whatsapp data-book>Book a Service</a>
+          <a class="btn btn-whatsapp" data-whatsapp href="contact.html"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-chat"></use></svg>WhatsApp Us</a>
         </div>
       </div>
     </section>

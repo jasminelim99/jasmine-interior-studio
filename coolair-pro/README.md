@@ -12,44 +12,34 @@ Plain HTML, CSS and JavaScript. There's no framework, no build step and no paid 
 | `index.html` | Home: hero, What We Do, Why Choose CoolAir Pro, How It Works, call to action |
 | `services.html` | Aircond Cleaning (incl. Chemical Cleaning), Repair & Troubleshooting, and Installation details |
 | `about.html` | About Us: Your Local Aircond Service Team |
-| `contact.html` | Contact details, WhatsApp, and the service enquiry / booking form |
+| `contact.html` | Contact details (phone, WhatsApp, email, service area, hours) and WhatsApp booking buttons |
 
-"Book a Service" buttons link to `contact.html#enquiry`. Service buttons add `?service=cleaning`, `chemical-cleaning`, `repair` or `installation` to pre-select the service.
+"Book a Service", "Book Now", "Enquire Now" and "WhatsApp Us" all open WhatsApp (see below).
 
-## Before going live: what you need to fill in
+## Business details and booking
 
 All business details live in **one file: `js/config.js`**. The header, footer, contact page and every WhatsApp button read from it.
 
-1. **Phone**: `contact.phone`, e.g. `"012-345 6789"`
-2. **WhatsApp**: `contact.whatsapp`, international format, digits only, e.g. `"60123456789"`
-3. **Email**: `contact.email`
-4. **Address** (optional): `contact.address`. If left empty, only "Miri, Sarawak, Malaysia" is shown.
-5. **Business hours** (optional): `businessHours`, e.g. `["Mon – Sat: 9:00 am – 6:00 pm", "Sun: Closed"]`. They appear in the footer only once filled in.
-6. **Form endpoint**: see below.
-7. When everything is filled in, set `showSetupBanner: false` to remove the yellow "Website preview" bar.
-8. **About page story** (optional): a hidden comment in `about.html` marks where one or two sentences can go.
-9. **Review the service wording** in `services.html` and make sure it matches what you actually offer.
+| Field | Current value |
+| --- | --- |
+| `contact.phone` | 018-204 4589 |
+| `contact.whatsapp` | 60182044589 (international format, digits only) |
+| `contact.email` | Shopcjasmine@gmail.com |
+| `contact.address` / `serviceArea` | Miri, Sarawak |
+| `businessHours` | Monday – Friday: 10:00 AM – 6:00 PM |
+| `showSetupBanner` | false |
 
-Until a value is filled in, the site shows "To be updated". It never shows a made-up detail.
+### Booking: WhatsApp only (Phase 1)
 
-## The enquiry form: what works now and what still needs connecting
+There is **no online form, backend or database**. Every booking button opens WhatsApp with a pre-filled message:
 
-**Works now:** all fields, validation with clear error messages, past-date blocking, phone format check, a spam trap, and the success, "not sent" and error screens.
+| Button | Message |
+| --- | --- |
+| Book Now / Enquire Now on a service | "Hi, I'm interested in booking an Aircond Cleaning service in Miri. May I know your availability and pricing?" (with that button's service: Aircond Cleaning, Chemical Cleaning, Aircond Repair or Aircond Installation) |
+| Book a Service | Same message for "an aircond service" |
+| WhatsApp Us | "Hi, I'd like to enquire about your aircond services in Miri." |
 
-**Not connected yet:** this is a static site with **no backend or database**, so nothing is stored on the website itself. Submissions only reach you once you connect a form service:
-
-- **Without an endpoint (current state):** after the customer fills in the form, the site clearly says *"these details have not been sent"* and offers a **Send via WhatsApp** button with the enquiry pre-filled (once your WhatsApp number is set). Nothing pretends to be saved.
-- **With an endpoint:** the form sends the enquiry and shows *"Enquiry received … your appointment is not confirmed until we get in touch with you."* If sending fails, the customer sees an error and can retry or use WhatsApp.
-
-To connect a free form service (both have free tiers; check their current limits):
-
-- **Formspree**: create a form at formspree.io, then set
-  `enquiryForm.endpoint: "https://formspree.io/f/your-form-id"`
-- **Web3Forms**: get an access key at web3forms.com, then set
-  `enquiryForm.endpoint: "https://api.web3forms.com/submit"` and
-  `enquiryForm.extraFields: { access_key: "your-access-key" }`
-
-Enquiries are then emailed to you. Send a test enquiry after setting this up.
+Edit the wording in `whatsappMessages` in `js/config.js`. In HTML, a button gets its service from `data-service="..."`. `data-book` makes it a general booking, and plain `data-whatsapp` makes it a general enquiry.
 
 ## Run locally
 
@@ -74,7 +64,7 @@ coolair-pro/
 ├── index.html, services.html, about.html, contact.html
 ├── css/styles.css        # design system: colours, type, components
 ├── js/config.js          # business details (edit this)
-├── js/main.js            # header/footer components, WhatsApp links, enquiry form
+├── js/main.js            # header/footer components, contact details, WhatsApp links
 └── assets/
     ├── icons.svg         # icon sprite
     ├── favicon.svg

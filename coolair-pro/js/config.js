@@ -3,8 +3,7 @@
  * ------------------------------------------------------------------
  * This is the ONLY file you need to edit to update contact details.
  * Every page (header, footer, contact page, WhatsApp buttons) reads
- * from here. Leave a value as "" until you have the real detail:
- * the site will show "To be updated" instead of inventing one.
+ * from here.
  */
 window.COOLAIR_CONFIG = {
   brandName: "CoolAir Pro",
@@ -14,35 +13,31 @@ window.COOLAIR_CONFIG = {
   serviceArea: "Miri, Sarawak",
 
   contact: {
-    // Display format, e.g. "012-345 6789"
-    phone: "",
+    // Display format
+    phone: "018-204 4589",
     // WhatsApp number in international format, digits only, no "+".
-    // e.g. "60123456789" for 012-345 6789
-    whatsapp: "",
-    email: "",
-    // Optional street address. Leave "" to show the service area only.
-    address: ""
+    // 018-204 4589 -> 60182044589
+    whatsapp: "60182044589",
+    email: "Shopcjasmine@gmail.com",
+    address: "Miri, Sarawak"
   },
 
-  // One line per entry, e.g. ["Mon – Sat: 9:00 am – 6:00 pm", "Sun: Closed"]
-  businessHours: [],
+  // One line per entry
+  businessHours: ["Monday – Friday: 10:00 AM – 6:00 PM"],
 
   /*
-   * Online enquiry form
-   * ------------------------------------------------------------------
-   * The site has no backend of its own. To receive form submissions,
-   * paste the endpoint URL of a form service here (for example a free
-   * Formspree or Web3Forms form). Until this is set, the form does NOT
-   * send anything: it tells the customer so and offers WhatsApp instead.
+   * Bookings (Phase 1): WhatsApp only.
+   * Every "Book a Service", "Book Now", "Enquire Now" and "WhatsApp Us"
+   * button opens WhatsApp with a pre-filled message. There is no online
+   * form, backend or database.
    */
-  enquiryForm: {
-    endpoint: "",
-    // Extra hidden fields some services need, e.g. { access_key: "..." } for Web3Forms
-    extraFields: {}
+  whatsappMessages: {
+    // {service} is replaced with the service name, e.g. "an Aircond Cleaning"
+    booking: "Hi, I'm interested in booking {service} service in Miri. May I know your availability and pricing?",
+    general: "Hi, I'd like to enquire about your aircond services in Miri."
   },
 
   // Shows a thin "preview" notice at the top of every page while
-  // contact details or the form endpoint are missing. Set to false
-  // once everything above is filled in.
-  showSetupBanner: true
+  // contact details are missing. Off: all details are filled in.
+  showSetupBanner: false
 };
